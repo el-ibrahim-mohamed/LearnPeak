@@ -1,9 +1,4 @@
 import streamlit as st
-import uuid
-import time
-import re
-from datetime import datetime
-from services.account.auth import Login
 
 # Set page config
 about_text = """**LearnPeak** is an AI-powered learning platform built around students' school curricula and textbooks.
@@ -33,15 +28,6 @@ st.set_page_config(
     },
 )
 
-if "page" in st.query_params:
-    target_page = st.query_params["page"]
-    st.query_params.clear()
-    try:
-        st.switch_page(f"pages/{target_page}.py")
-    except Exception as e:
-        print(e)
-        pass
-
 st.markdown(
     """
     <meta
@@ -52,95 +38,11 @@ st.markdown(
 )
 
 # ---------------------------------------------------------
-# GOOGLE AUTH REDIRECT LOGIC
-# ---------------------------------------------------------
-
-# st.write(st.session_state.get("user"))
-# st.write(st.user.is_logged_in)
-
-
-def handle_google_auth_redirect():
-    if (
-        not st.session_state.get("user")
-        and st.user.is_logged_in
-        and not st.session_state.get("take_signup_info", False)
-    ):
-        login = Login(
-            st.session_state["root_ref"],
-            st.secrets["smtp"]["SENDER_EMAIL"],
-            st.secrets["smtp"]["SENDER_APP_PASSWORD"],
-        )
-        cookies = st.session_state["cookies"]
-
-        # Check auth state (if logged in)
-        user_uid = login.email_matches(st.user["email"])
-
-        # If logged in, save cookies, and user ss
-        if user_uid:
-            # Save cookies
-            auth_cookie_name = st.secrets["cookies"]["AUTH_NAME"]
-            user_uid_cookie_name = st.secrets["cookies"]["USER_UID_NAME"]
-
-            cookies[auth_cookie_name] = str(uuid.uuid4())
-            cookies[user_uid_cookie_name] = user_uid
-            cookies["google_auth_clicked_at"] = "no_redirect"
-
-            cookies.save()
-            time.sleep(0.2)
-
-            st.logout()
-            st.stop()
-
-        else:
-            redirect_to_signup = True
-
-            # Detect if the user had skipped/abandoned the info form
-            # So don't redirect to it anymore AND logout
-            google_auth_clicked_at = cookies.get("google_auth_clicked_at")
-            if google_auth_clicked_at:
-                if google_auth_clicked_at == "no_redirect":
-                    redirect_to_signup = False
-
-                else:
-                    time_difference = datetime.now() - datetime.fromisoformat(
-                        google_auth_clicked_at
-                    )
-                    seconds_passed = time_difference.total_seconds()
-                    if seconds_passed > 500:  # 5 minutes
-                        redirect_to_signup = False
-
-            if redirect_to_signup:
-                st.session_state["take_signup_info"] = True
-
-                cookies["google_auth_clicked_at"] = "no_redirect"
-                cookies.save()
-
-                signup_email = st.user.get("email")
-                st.session_state["signup_email"] = signup_email
-                st.session_state["email_verified"] = True
-
-                signup_username_placeholder = signup_email.split("@")[0]
-                signup_username_placeholder = re.sub(
-                    r"[^\w]", "", signup_username_placeholder
-                )
-                st.session_state["signup_username_placeholder"] = (
-                    signup_username_placeholder
-                )
-
-                st.session_state["signup_name_placeholder"] = st.user.get("name", "")
-
-                st.switch_page("pages/signup.py")
-
-
-handle_google_auth_redirect()
-
-
-# ---------------------------------------------------------
 # Home Page
 # ---------------------------------------------------------
 
 # --- 1. HERO SECTION ---
-st.title("⛰️ :red[Learn]:blue[Peak]", text_alignment="center", anchor=False)
+st.title("🏔️ :red[Learn]:blue[Peak]", text_alignment="center", anchor=False)
 st.markdown(
     """
     <div style='font-size: 1.4rem; font-weight: 500;'>
@@ -158,7 +60,7 @@ with col2:
     if st.button(
         "🚀 Start with Ask Your Book", use_container_width=True, type="primary"
     ):
-        st.switch_page("pages/chat_menu.py")
+        st.switch_page("pages/features/chat_menu.py")
 
 "---"
 
@@ -179,7 +81,7 @@ with col1.container(border=True):
 
     " "
     if st.button("Ask your book", use_container_width=True):
-        st.switch_page("pages/chat_menu.py")
+        st.switch_page("pages/features/chat_menu.py")
 
 with col2.container(border=True):
     st.markdown("### 📝 Quiz Generation", anchors=False)
@@ -187,7 +89,7 @@ with col2.container(border=True):
 
     " "
     if st.button("Generate Quiz", use_container_width=True):
-        st.switch_page("quizzes.py")
+        st.switch_page("pages/features/quizzes.py")
 
 " "
 col1, col2 = st.columns(2)
@@ -198,7 +100,7 @@ with col1.container(border=True):
 
     " "
     if st.button("Launch AR", key="btn_ar", use_container_width=True):
-        st.switch_page("pages/ar.py")
+        st.switch_page("pages/features/ar.py")
 
 with col2.container(border=True):
     st.markdown("### 🎓 Study Strategies", anchors=False)
@@ -206,7 +108,7 @@ with col2.container(border=True):
 
     " "
     if st.button("Learn Study Strategies", key="btn_learn", use_container_width=True):
-        st.switch_page("pages/learn.py")
+        st.switch_page("pages/features/study_strategies.py")
 
 "---"
 

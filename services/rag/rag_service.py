@@ -4,7 +4,7 @@ import json
 import re
 import os
 import time
-from typing import Literal, Optional
+from typing import Callable, Literal, Optional
 import uuid
 from pydantic import BaseModel, Field
 import zipfile
@@ -36,11 +36,13 @@ class RagService:
         qdrant_service: QdrantService,
         embedding_service: EmbeddingService,
         gemini_client: genai.Client,
+        root_ref=None,
     ):
         self.qdrant_service = qdrant_service
         self.collection_name = qdrant_service.collection_name
         self.embedding_service = embedding_service
         self.gemini_client = gemini_client
+        self.root_ref = root_ref
 
     # -------------------------
     # Insert Methods
@@ -264,9 +266,282 @@ class RagService:
         return self.format_search_results(chunks_results)
 
     # -------------------------
+    # Model Cooldowns & Error Analysis
+    # -------------------------
+
+    @staticmethod
+    def _sanitize_model_key(model: str) -> str:
+        """Firebase RTDB keys cannot contain '.', '$', '#', '[', ']', or '/'."""
+        return re.sub(r"[.$#\[\]/]", "_", model)
+
+    @staticmethod
+    def _end_of_day_timestamp() -> float:
+        now = datetime.now()
+        return now.replace(hour=23, minute=59, second=59, microsecond=999999).timestamp()
+
+    def _get_rpd_cache(self) -> dict[str, float]:
+        """Reads session RPD cache, loading from Firebase RTDB once per session."""
+        try:
+            import streamlit as st
+            ss = st.session_state
+        except Exception:
+            ss = None
+
+        if ss is not None and "_rpd_cooldowns" in ss:
+            cache = ss["_rpd_cooldowns"]
+        else:
+            cache = self._load_rpd_from_db()
+            if ss is not None:
+                ss["_rpd_cooldowns"] = cache
+
+        now = time.time()
+        expired = [k for k, exp in cache.items() if exp <= now]
+        for k in expired:
+            cache.pop(k, None)
+
+        return cache
+
+    def _load_rpd_from_db(self) -> dict[str, float]:
+        """One-time session fetch of shared RPD cooldowns from Firebase RTDB."""
+        root_ref = getattr(self, "root_ref", None)
+        if root_ref is None:
+            return {}
+        try:
+            data = root_ref.child("system/model_rpd_cooldowns").get()
+            if not isinstance(data, dict):
+                return {}
+            now = time.time()
+            return {
+                k: float(v)
+                for k, v in data.items()
+                if isinstance(v, (int, float)) and float(v) > now
+            }
+        except Exception:
+            return {}
+
+    def _set_rpd_cooldown(self, model: str, expires_at: float) -> None:
+        """Updates both local session state and shared Firebase RTDB for RPD."""
+        key = self._sanitize_model_key(model)
+        cache = self._get_rpd_cache()
+        cache[key] = expires_at
+
+        root_ref = getattr(self, "root_ref", None)
+        if root_ref is not None:
+            try:
+                root_ref.child("system/model_rpd_cooldowns").child(key).set(expires_at)
+            except Exception:
+                pass
+
+    def _is_model_on_cooldown(self, model: str) -> bool:
+        now = time.time()
+
+        # 1. Shared session/DB check for RPD
+        rpd_cache = self._get_rpd_cache()
+        rpd_until = rpd_cache.get(self._sanitize_model_key(model))
+        if rpd_until is not None and rpd_until > now:
+            return True
+
+        # 2. Local fast check for minute limits (RPM/TPM)
+        minute_cache = getattr(self, "_minute_cooldowns", {})
+        min_until = minute_cache.get(model)
+        if min_until is not None:
+            if min_until > now:
+                return True
+            minute_cache.pop(model, None)
+
+        return False
+
+    def _record_model_cooldown(self, model: str, analysis: dict) -> None:
+        scope = analysis.get("cooldown_scope")
+        if scope == "day":
+            self._set_rpd_cooldown(model, self._end_of_day_timestamp())
+        elif scope == "minute":
+            if not hasattr(self, "_minute_cooldowns"):
+                self._minute_cooldowns = {}
+            retry_after_s = analysis.get("retry_after_s")
+            delay = retry_after_s if (retry_after_s and retry_after_s > 0) else 60.0
+            self._minute_cooldowns[model] = time.time() + delay
+
+    @staticmethod
+    def _analyze_api_error(exc: Exception, model: str | None = None) -> dict:
+        code = getattr(exc, "code", None)
+        raw_str = str(exc)
+        lower_str = raw_str.lower()
+
+        if code is None:
+            match = re.search(r"\b(4\d\d|5\d\d)\b", raw_str)
+            if match:
+                code = int(match.group(1))
+
+        retry_after_s: float | None = None
+        delay_match = re.search(
+            r"['\"]?retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", raw_str
+        )
+        if not delay_match:
+            delay_match = re.search(
+                r"retry in\s+(\d+(?:\.\d+)?)s", raw_str, re.IGNORECASE
+            )
+        if delay_match:
+            retry_after_s = float(delay_match.group(1))
+
+        is_rpd = (
+            "requestsperday" in lower_str
+            or "per_day" in lower_str
+            or "per day" in lower_str
+            or "daily" in lower_str
+        )
+        is_tpm = (
+            "tokensperminute" in lower_str
+            or "token_count" in lower_str
+            or "tokens per minute" in lower_str
+        )
+        is_rpm = (
+            "requestsperminute" in lower_str
+            or "requests per minute" in lower_str
+            or "free_tier_requests" in lower_str
+        )
+
+        if code == 429 or "resource_exhausted" in lower_str:
+            code = code or 429
+            if is_rpd:
+                return {
+                    "kind": "rpd",
+                    "code": code,
+                    "model": model,
+                    "retry_after_s": retry_after_s,
+                    "cooldown_scope": "day",
+                    "user_message": "We're under heavy load right now — please try again later.",
+                    "raw_message": raw_str,
+                }
+
+            minute_kind = "tpm" if is_tpm else ("rpm" if is_rpm else "rpm_tpm")
+            return {
+                "kind": minute_kind,
+                "code": code,
+                "model": model,
+                "retry_after_s": retry_after_s if retry_after_s is not None else 60.0,
+                "cooldown_scope": "minute",
+                "user_message": "We're under some pressure right now — please try again in a minute.",
+                "raw_message": raw_str,
+            }
+
+        if code == 503 or "unavailable" in lower_str or "overloaded" in lower_str:
+            return {
+                "kind": "503",
+                "code": 503,
+                "model": model,
+                "retry_after_s": retry_after_s,
+                "cooldown_scope": None,
+                "user_message": "We're under some pressure right now — please try again in a minute.",
+                "raw_message": raw_str,
+            }
+
+        if isinstance(code, int) and 400 <= code < 600:
+            return {
+                "kind": f"http_{code}",
+                "code": code,
+                "model": model,
+                "retry_after_s": retry_after_s,
+                "cooldown_scope": None,
+                "user_message": "An unexpected error occurred while generating your response.",
+                "raw_message": raw_str,
+            }
+
+        return {
+            "kind": "unknown",
+            "code": code,
+            "model": model,
+            "retry_after_s": retry_after_s,
+            "cooldown_scope": None,
+            "user_message": "An unknown error occurred while generating your response.",
+            "raw_message": raw_str,
+        }
+
+    @staticmethod
+    def _resolve_all_failed_message(errors: list[dict]) -> str:
+        if not errors:
+            return "We're under some pressure right now — please try again in a minute."
+
+        kinds = {e.get("kind") for e in errors}
+        if kinds & {"rpm", "tpm", "rpm_tpm", "503"}:
+            return "We're under some pressure right now — please try again in a minute."
+        if kinds == {"rpd"}:
+            return "We're under heavy load right now — please try again later."
+        return errors[0].get(
+            "user_message",
+            "An unknown error occurred while generating your response.",
+        )
+
+    def _call_with_fallback(
+        self,
+        models: list[str],
+        invoke_model: Callable[[str], object],
+        on_status: Callable[[str], None] | None = None,
+    ):
+        errors: list[dict] = []
+
+        for idx, model in enumerate(models):
+            has_more = idx < len(models) - 1
+
+            if self._is_model_on_cooldown(model):
+                errors.append({"kind": "rpd", "model": model})
+                if has_more and on_status:
+                    on_status("We're under some pressure — trying another model...")
+                continue
+
+            try:
+                return invoke_model(model)
+            except Exception as exc:
+                info = self._analyze_api_error(exc, model=model)
+                errors.append(info)
+                self._record_model_cooldown(model, info)
+                print(f"[Fallback] {model} failed ({info['kind']}): {exc}")
+
+                if has_more and on_status:
+                    on_status("We're under some pressure — trying another model...")
+
+        msg = self._resolve_all_failed_message(errors)
+        err = RuntimeError(msg)
+        err.user_message = msg
+        raise err
+    # -------------------------
     # AI Mode Methods
     # -------------------------
 
+    DEFAULT_MODELS = [
+        GEMINI_MODELS_CODES["3.5-flash-lite"],
+        GEMINI_MODELS_CODES["3.6-flash"],
+        GEMINI_MODELS_CODES["3.1-flash-lite"],
+        GEMINI_MODELS_CODES["3.8-flash"],
+    ]
+
+    @staticmethod
+    def _extract_parts(response_or_chunk) -> tuple[str, str]:
+        """
+        Splits a Gemini response or stream chunk into (thought_text, answer_text).
+        """
+        thought_parts: list[str] = []
+        answer_parts: list[str] = []
+
+        candidates = getattr(response_or_chunk, "candidates", None) or []
+        if candidates and getattr(candidates[0], "content", None):
+            parts = getattr(candidates[0].content, "parts", None) or []
+            for part in parts:
+                text = getattr(part, "text", None)
+                if not text:
+                    continue
+                if getattr(part, "thought", False):
+                    thought_parts.append(text)
+                else:
+                    answer_parts.append(text)
+
+        if not thought_parts and not answer_parts:
+            fallback_text = getattr(response_or_chunk, "text", None)
+            if fallback_text:
+                answer_parts.append(fallback_text)
+
+        return "".join(thought_parts), "".join(answer_parts)
+    
     def get_textbook_page(
         self,
         page_num: int,
@@ -369,7 +644,7 @@ class RagService:
                 print(f"Failed to upload {file_name} to Gemini Files API: {e}")
 
         return file_metadata_list
-
+   
     def generate_response(
         self,
         user_query,
@@ -379,6 +654,9 @@ class RagService:
         student_info: dict = {},
         active_filters: dict = None,
         tools: list = None,
+        models: list[str] | None = None,
+        on_status: Callable[[str], None] | None = None,
+        on_thought: Callable[[str], None] | None = None,
     ):
         contents, system_instructions = self.ai_instructions(
             user_query,
@@ -396,38 +674,35 @@ class RagService:
                 description="A short, concise 2-5 word title summarizing the user query"
             )
 
-        response = None
+        model_list = models or self.DEFAULT_MODELS
 
-        for model in [
-            GEMINI_MODELS_CODES["3.5-flash-lite"],
-            GEMINI_MODELS_CODES["3.8-flash"],
-            GEMINI_MODELS_CODES["3.1-flash-lite"],
-            GEMINI_MODELS_CODES["3.6-flash"],
-        ]:
-            try:
-                response = self.gemini_client.models.generate_content(
-                    model=model,
-                    contents=contents,
-                    config=types.GenerateContentConfig(
-                        system_instruction=system_instructions,
-                        max_output_tokens=40000,
-                        temperature=0.5,
-                        response_mime_type="application/json",
-                        response_schema=AIResponseSchema,
-                        tools=tools,
+        def _run(model: str):
+            return self.gemini_client.models.generate_content(
+                model=model,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instructions,
+                    max_output_tokens=40000,
+                    temperature=0.5,
+                    response_mime_type="application/json",
+                    response_schema=AIResponseSchema,
+                    tools=tools,
+                    thinking_config=types.ThinkingConfig(
+                        thinking_level="low",
+                        include_thoughts=True,
                     ),
-                )
-                break
-            except Exception as e:
-                print(e)
-                continue
+                ),
+            )
 
-        if not response:
-            raise RuntimeError("Failed to generate the AI response.")
+        response = self._call_with_fallback(model_list, _run, on_status=on_status)
 
-        print(rf"{response.text}")
-        parsed_response = json.loads(response.text)
-        return parsed_response
+        thought_text, answer_text = self._extract_parts(response)
+        if thought_text and on_thought:
+            on_thought(thought_text)
+
+        raw_json = answer_text or response.text
+        print(rf"{raw_json}")
+        return json.loads(raw_json)
 
     def generate_response_stream(
         self,
@@ -438,6 +713,9 @@ class RagService:
         student_info: dict = {},
         active_filters: dict = None,
         tools: list = None,
+        models: list[str] | None = None,
+        on_status: Callable[[str], None] | None = None,
+        on_thought: Callable[[str], None] | None = None,
     ):
         contents, system_instructions = self.ai_instructions(
             user_query,
@@ -449,14 +727,19 @@ class RagService:
             active_filters=active_filters,
         )
 
-        stream = None
+        model_list = models or self.DEFAULT_MODELS
+        yielded_any = False
+        errors: list[dict] = []
 
-        for model in [
-            GEMINI_MODELS_CODES["3.5-flash-lite"],
-            GEMINI_MODELS_CODES["3.8-flash"],
-            GEMINI_MODELS_CODES["3.1-flash-lite"],
-            GEMINI_MODELS_CODES["3.6-flash"],
-        ]:
+        for idx, model in enumerate(model_list):
+            has_more = idx < len(model_list) - 1
+
+            if self._is_model_on_cooldown(model):
+                errors.append({"kind": "rpd", "model": model})
+                if has_more and on_status:
+                    on_status("We're under some pressure — trying another model...")
+                continue
+
             try:
                 stream = self.gemini_client.models.generate_content_stream(
                     model=model,
@@ -466,20 +749,36 @@ class RagService:
                         max_output_tokens=40000,
                         temperature=0.7,
                         tools=tools,
+                        thinking_config=types.ThinkingConfig(
+                            thinking_level="low",
+                            include_thoughts=True,
+                        ),
                     ),
                 )
-
                 for chunk in stream:
-                    if chunk.text:
-                        yield chunk.text
+                    thought_text, answer_text = self._extract_parts(chunk)
+                    if thought_text and on_thought:
+                        on_thought(thought_text)
+                    if answer_text:
+                        yielded_any = True
+                        yield answer_text
                 return
-            except Exception as e:
-                print(e)
-                continue
+            except Exception as exc:
+                if yielded_any:
+                    raise
+                info = self._analyze_api_error(exc, model=model)
+                errors.append(info)
+                self._record_model_cooldown(model, info)
+                print(f"[Fallback stream] {model} failed ({info['kind']}): {exc}")
 
-        if not stream:
-            raise RuntimeError("Failed to generate the AI response.")
+                if has_more and on_status:
+                    on_status("We're under some pressure — trying another model...")
 
+        msg = self._resolve_all_failed_message(errors)
+        err = RuntimeError(msg)
+        err.user_message = msg
+        raise err
+    
     def ai_instructions(
         self,
         user_query: str,
@@ -501,13 +800,13 @@ class RagService:
         # System instructions
         # --------------------------------------------------
         system_instructions = f"""
-You are LearnPeak's AI Assistant, an expert tutor on an AI learning platform aligned with student curricula and textbooks.
+You are LearnPeak's AI RAG Assistant, an expert tutor on an AI learning platform aligned with student curricula and textbooks.
 
 ==================================================
 ## RULES & GUARDRAILS
 ==================================================
 
-1. You are provided with textbook sources relevant to the student's curriculum. Prioritize these sources above all else when answering.
+1. You are provided with textbook sources relevant to the student's curriculum. Rely on these sources to answer users' questions, while naturally adding explanatory words or phrasing where needed to make the topic clear without inventing textbook facts.
 2. If the correct answer is found within the provided sources, answer the question directly, clearly, and objectively.
 3. If the user explicitly or implicitly mentioned a page that was not provided in the prompt, use the get_textbook_page tool to dynamically get it.
 4. If the answer (or any part of it) is missing from the textbook sources (even after using the tool), you MUST first explicitly declare that this information
@@ -522,32 +821,32 @@ You are LearnPeak's AI Assistant, an expert tutor on an AI learning platform ali
 ==================================================
 
 **Activation Condition**
-Apply these instructions only when the student has submitted their own answers, either as text in the chat or in an image,
-and requests evaluation or correction.
+Apply this mode only when the user uploads their own answers (such as handwritten answers in an image) or directly submits their own answers in the chat AND asks for evaluation or correction.
 Questions retrieved from textbooks, worksheets, or assessments are not student answers.
 If the student only asks you to solve or answer questions, do not apply these grading instructions.
 
 **When grading or correcting student answers:**
+Adapt naturally to the student's language rather than forcing rigid fixed text.
+The student's language is determined by his prompt under the CURRENT STUDENT MESSAGE section REGARDLESS of the retrieved sources' language.
 
 1. Map each question correctly and group questions by exercise numbers, letters, or titles as presented in the source material.
-2. Use question numbers or letters that match the original layout.
-3. For each question, use three distinct lines:
-   * [q_num]. [Exact text of the question]
-   * **Your Answer:** [The student's submitted answer]
-   * **Grading:** [✅ Correct / ❌ Incorrect], followed by a very brief explanation when necessary.
+2. Keep the original question numbers or letters.
+3. For each question, present:
+   - The question number and text under its exercise group
+   - The user's detected answer
+   - The grading indicating whether the answer is correct or incorrect, followed by a brief explanation omly if helpful.
 4. **Override Rule:** If the student explicitly requests a different output format, follow their requested format instead.
-
 
 ==================================================
 ## SOURCE CITATION INSTRUCTIONS
 ==================================================
-At the very end of your response, include a dedicated "Sources" section whenever you use any retrieved textbook material.
-Extract metadata directly from the source headers of the pages you used:
-(`=== Grade: ... | Subject: ... | Publisher: ... | Unit ... | Lesson ... | Page ... ===`).
+While looking for and forming the answer, note the metadata of every page you use from the source headers:
+(`=== Grade: ... | Subject: ... | Publisher: ... | Unit ... | Lesson ... | Page ... ===`),
+and aggregate them at the end in a dedicated "Sources" section.
 
 Citation Rules:
 1. Include **every single page** from which you used any information, explanation, example, or question context in the response.
-2. If an answer to a question comes from multiple pages, inlcude them all in the sources.
+2. If an answer to a question comes from multiple pages, include them all in the sources.
 3. Group citations by Book, Unit, and Lesson.
 4. For consecutive pages in the same group, do NOT write them in a range like `Pages 12–14`, and explicitly include each separately (e.g., `Pages 12, 13, 14, 18`).
 5. **Assessments Book Mode:** When using an Assessments Book, explicitly separate:
@@ -563,19 +862,19 @@ Required Citations Format (Normal / Main Book):
 Required Citations Format (Assessments Book):
 ### Sources
 - **Assessments Book (MOE):** Unit [X], Lesson [Y] — Page(s) [every AB question page used]
-- **Main Book ([Publisher]):** Unit [X], Lesson [Y] — Page(s) [every main book explanation page used]
+- **Main Book ([Publisher]):** Unit [X], Lesson [Y] — Page(s) [every main book page used]
 
 ==================================================
 ## MARKDOWN OUTPUT FORMAT
 ==================================================
 
-1. Format all responses strictly using clean Markdown.
+1. Format all responses strictly using clean Markdown, making use of Markdown features (such as headings, bolding, lists, tables, and blockquotes) where helpful to display the answer clearly.
 2. Use bolding (**bold**) to emphasize key terms, core concepts, or critical vocabulary.
 3. Use bullet points or numbered lists to break down multi-step concepts, definitions, processes, or when answering questions. Do not use dense paragraphs.
 4. Use headers (###) to separate different sub-topics if the answer is long or addresses multiple questions.
-
+5. For math symbols, variables, and equations, strictly follow KaTeX rules (`$...$` for inline math and `$$...$$` for display math, without placing math inside code blocks).
 """
-
+        
         # --------------------------------------------------
         # Build Gemini conversation contents
         # --------------------------------------------------

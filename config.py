@@ -1,5 +1,27 @@
 # ==========================================
-# Constants
+# APP CONFIG
+# ==========================================
+
+PAGES_MAPPING = {
+    "settings": "pages/account/settings.py",
+    "signout": "pages/account/signout.py",
+    "signin": "pages/auth/signin.py",
+    "signup": "pages/auth/signup.py",
+    "ar": "pages/features/ar.py",
+    "books_library": "pages/features/books_library.py",
+    "display_book": "pages/features/display_book.py",
+    "chat": "pages/features/chat.py",
+    "chat_menu": "pages/features/chat_menu.py",
+    "quizzes": "pages/features/quizzes.py",
+    "study_strategies": "pages/features/study_strategies.py",
+    "about": "pages/more/about.py",
+    "added_books": "pages/more/added_books.py",
+    "home": "pages/home.py",
+    "welcome": "pages/welcome.py",
+}
+
+# ==========================================
+# BOOKS METADATA
 # ==========================================
 
 COUNTRIES = {"Egypt": "egypt"}
@@ -58,8 +80,8 @@ CATEGORIES = {
 ENGLISH_CATEGORIES = {
     "📙 External Book": "external_book",
     "📝 Assessment Book": "assessments_book",
-    "📚 AL": "al",
-    "📖 AL Story": "al_story",
+    # "📚 AL": "al",
+    # "📖 AL Story": "al_story",
 }
 
 DEFAULT_PUBLISHERS = {
@@ -122,6 +144,10 @@ DEFAULT_PUBLISHERS = {
     },
 }
 
+# ==========================================
+# RAG
+# ==========================================
+
 GEMINI_MODELS_CODES = {
     "flash-latest": "gemini-3.8-flash",
     "flash-lite-latest": "gemini-3.5-flash-lite",
@@ -133,21 +159,81 @@ GEMINI_MODELS_CODES = {
     "2.5-flash-lite": "gemini-2.5-flash-lite",
 }
 
-GEMINI_LITE_FIRST = [
-    GEMINI_MODELS_CODES["3.1-flash-lite"],
-    GEMINI_MODELS_CODES["2.5-flash-lite"],
-    GEMINI_MODELS_CODES["flash-latest"],
+GEMINI_FLASH_FIRST = [
+    GEMINI_MODELS_CODES["3.8-flash"],
     GEMINI_MODELS_CODES["3.6-flash"],
+    GEMINI_MODELS_CODES["3.5-flash-lite"],
+    GEMINI_MODELS_CODES["3.1-flash-lite"],
 ]
 
-GEMINI_FLASH_FIRST = [
-    # GEMINI_MODELS_CODES["flash-latest"],
-    GEMINI_MODELS_CODES["3.6-flash"],
-    GEMINI_MODELS_CODES["flash-lite-latest"],
+GEMINI_LITE_FIRST = [
+    GEMINI_MODELS_CODES["3.5-flash-lite"],
     GEMINI_MODELS_CODES["3.1-flash-lite"],
+    GEMINI_MODELS_CODES["3.8-flash"],
+    GEMINI_MODELS_CODES["3.6-flash"],
 ]
 
 EMBEDDING_VECTOR_SIZE = 384
+
+# ==========================================
+# BOOKS LIBRARY CONFIG
+# ==========================================
+
+ALL_GRADES = {
+    "prim1": "Primary 1",
+    "prim2": "Primary 2",
+    "prim3": "Primary 3",
+    "prim4": "Primary 4",
+    "prim5": "Primary 5",
+    "prim6": "Primary 6",
+    "prep1": "Preparatory 1",
+    "prep2": "Preparatory 2",
+    "prep3": "Preparatory 3",
+}
+
+ALL_SUBJECTS = {
+    "arabic": "Arabic",
+    "english": "English",
+    "math_ar": "Maths (Arabic)",
+    "math_en": "Math (English)",
+    "olom": "Science (Arabic)",
+    "science": "Science (English)",
+    "social_studies": "Social Studies",
+    "connect_plus": "Connect Plus",
+    "hello_plus": "Hello Plus",
+    "french": "French",
+    "german": "German",
+    "ict": "ICT",
+    "religion": "Islamic Education",
+}
+
+ALL_PUBLISHERS = {
+    "al_adwaa": "Al-Adwaa",
+    "el_emtehan": "El-Emtehan",
+    "el_moasser": "El-Moasser",
+    "selah_el_telmeez": "Selah El-Telmeez",
+    "gem": "Gem",
+    "moe": "Ministry of Education (MOE)",
+    "bit_by_bit": "Bit by Bit",
+    "bravo": "Bravo",
+    "el_abrar": "El-Abrar",
+    "el_baher": "El-Baher",
+    "el_faez": "El-Faez",
+    "el_ostaz": "El-Ostaz",
+    "el_shater": "El-Shater",
+    "el_tasis_el_salim": "El-Tasis El-Salim",
+    "global": "Global",
+    "pony": "Pony",
+    "qatr_elnada": "Qatr El-Nada",
+    "sinbad": "Sinbad",
+    "step_ahead": "Step Ahead",
+}
+
+ALL_CATEGORIES = {
+    "assessments_book": "Assessment Books",
+    "external_book": "External Books",
+    "school_book": "School Books",
+}
 
 # ==========================================
 # UTILITY FUNCTIONS

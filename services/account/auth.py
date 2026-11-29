@@ -216,12 +216,13 @@ class Login:
     def __init__(
         self,
         db_root_ref: Reference,
-        sender_email: str,
-        sender_app_password: str,
+        sender_email: str = "",
+        sender_app_password: str = "",
     ):
         self.root_ref = db_root_ref
         self.otp_mgr = OTPManager(db_root_ref)
-        self.email_svc = EmailService(sender_email, sender_app_password)
+        if sender_email and sender_app_password:
+            self.email_svc = EmailService(sender_email, sender_app_password)
 
     def email_matches(self, email: str) -> str | bool:
         user_uid = self.root_ref.child(
@@ -393,6 +394,7 @@ class Signup:
         country: str,
         education: str,
         grade: str,
+        signup_method: str = "google",
     ) -> bool:
 
         user_info = {
@@ -408,7 +410,8 @@ class Signup:
 
         user_auth = {
             "providers": {
-                "google": False,
+                "google": (signup_method == "google"),
+                "email": (signup_method == "email"),
                 "password": False,
             },
         }
@@ -426,7 +429,7 @@ class Signup:
             }
         )
 
-        return {"user_uid": user_uid, **user_info}
+        return {"uid": user_uid, **user_info}
 
 
 class ForgotPassword:

@@ -573,7 +573,7 @@ else:
                         "Sign In", type="primary", icon="🔐", use_container_width=True
                     ):
                         st.session_state["page_before_auth"] = "quizzes"
-                        st.switch_page("pages/signin.py")
+                        st.switch_page("pages/auth/signin.py")
 
                     if st.button(
                         "Create Account",
@@ -582,7 +582,7 @@ else:
                         use_container_width=True,
                     ):
                         st.session_state["page_before_auth"] = "quizzes"
-                        st.switch_page("pages/signup.py")
+                        st.switch_page("pages/auth/signup.py")
 
                 sign_in_offer()
                 st.session_state["quiz_sign_in_offer"] = True

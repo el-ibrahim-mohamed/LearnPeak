@@ -374,7 +374,7 @@ def view_model():
 
                 if col1.button("Sign In", icon="🔐", use_container_width=True):
                     st.session_state["page_before_auth"] = "ar"
-                    st.switch_page("pages/signin.py")
+                    st.switch_page("pages/auth/signin.py")
 
                 if col2.button(
                     "Create Account",
@@ -383,7 +383,7 @@ def view_model():
                     use_container_width=True,
                 ):
                     st.session_state["page_before_auth"] = "ar"
-                    st.switch_page("pages/signup.py")
+                    st.switch_page("pages/auth/signup.py")
 
             sign_in_offer()
 

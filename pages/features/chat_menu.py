@@ -92,67 +92,116 @@ def clear_cached_chats():
     st.session_state["chats"] = None
 
 
+def update_local_chat_title(chat_id: str, new_title: str):
+    chats = st.session_state.get("chats")
+    if isinstance(chats, list):
+        for item in chats:
+            if item.get("id") == chat_id:
+                item["title"] = new_title
+                break
+
+
+@st.dialog("Rename this chat")
+def rename_chat(chat_id: str, current_title: str, counter: int):
+    with st.form(
+        key=f"rename_chat_form_{chat_id}_{counter}", border=False, clear_on_submit=False
+    ):
+        new_chat_title = st.text_input(
+            "New chat name",
+            value=current_title,
+            icon="✍️",
+            label_visibility="collapsed",
+        )
+        col_save, col_cancel = st.columns(2, wrap=False)
+        submitted = col_save.form_submit_button(
+            "Save", type="primary", use_container_width=True
+        )
+        cancelled = col_cancel.form_submit_button("Cancel", use_container_width=True)
+
+    if cancelled:
+        st.rerun()
+
+    if submitted:
+        cleaned_title = new_chat_title.strip()
+        if not cleaned_title:
+            st.warning("Chat name cannot be empty.")
+            return
+
+        if cleaned_title != current_title:
+            chat_service.update_title(chat_id, cleaned_title)
+            update_local_chat_title(chat_id, cleaned_title)
+            get_cached_chats.clear()
+            st.session_state["sidebar_update_key"] = (
+                st.session_state.get("sidebar_update_key", 0) + 1
+            )
+
+        # Full rerun closes the @st.dialog and refreshes the sidebar
+        st.rerun()
+
+
+def close_popover(key: str):
+    st.session_state[key] = False
+
+
 @st.fragment
 def render_sidebar_chats():
     if user:
-        chats = st.session_state.get("chats")
+        if st.session_state.get("chats") is None:
+            st.session_state["chats"] = get_cached_chats(user["uid"])
 
-        if not chats and chats != []:
-            chats = get_cached_chats(user["uid"])
-            st.session_state["chats"] = chats
+        chats = st.session_state.get("chats") or []
 
         if chats:
             counter = st.session_state.get("sidebar_update_key", 0)
             for chat in chats:
-                col1, col2, col3 = st.columns(
-                    [0.65, 0.20, 0.15], vertical_alignment="center"
-                )
 
-                with col1:
-                    chat_title = chat["title"]
-                    chat_title = (
-                        chat_title if len(chat_title) <= 35 else f"{chat_title[:35]}.."
-                    )
-
+                with st.container(
+                    border=False,
+                    horizontal=True,
+                    vertical_alignment="center",
+                    wrap=False,
+                    gap="xsmall",
+                ):
                     if st.button(
-                        chat_title,
+                        chat["title"],
                         key=f"chat_{chat['id']}_{counter}",
                         use_container_width=True,
+                        wrap=False,
                     ):
                         db_chat_messages = chat_service.get_chat_messages(chat["id"])
 
-                        st.session_state["rag_page"] = "chat"
                         st.session_state["current_chat_id"] = chat["id"]
                         st.session_state["messages_data"] = db_chat_messages
                         st.session_state["scroll_to_bottom"] = True
-                        st.switch_page("pages/chat.py")
+                        st.switch_page("pages/features/chat.py")
 
-                with col2:
-                    with st.popover("", icon="✏️"):
-                        new_chat_title = st.text_input(
-                            "New chat name",
-                            value=chat["title"],
-                            icon="✍️",
-                            label_visibility="collapsed",
-                            key=f"rename_chat_{chat['id']}_{counter}",
-                        )
+                    popover_key = f"chat_popover_{chat['id']}_{counter}"
 
-                        if new_chat_title.strip() and new_chat_title != chat["title"]:
-                            chat_service.update_title(
-                                chat["id"],
-                                new_chat_title.strip(),
-                            )
+                    with st.popover(":material/more_vert:", key=popover_key, width=40):
+                        if st.button(
+                            "Rename",
+                            key=f"rename_chat_btn_{chat['id']}_{counter}",
+                            icon=":material/edit:",
+                            use_container_width=True,
+                            on_click=close_popover,
+                            args=(popover_key,),
+                        ):
+                            rename_chat(chat["id"], chat["title"], counter)
+
+                        if st.button(
+                            "Delete",
+                            key=f"del_{chat['id']}_{counter}",
+                            icon=":material/delete:",
+                            use_container_width=True,
+                            on_click=close_popover,
+                            args=(popover_key,),
+                        ):
+                            chat_service.delete_chat(chat["id"])
                             clear_cached_chats()
-                            st.rerun(scope="fragment")
-
-                with col3:
-                    if st.button("", key=f"del_{chat['id']}_{counter}", icon="🗑️"):
-                        chat_service.delete_chat(chat["id"])
-                        clear_cached_chats()
-                        st.session_state["rag_page"] = "chat"
-                        st.session_state["messages_data"] = []
-                        st.session_state["current_chat_id"] = None
-                        st.switch_page("pages/chat.py")
+                            st.session_state["sidebar_update_key"] = counter + 1
+                            st.session_state["messages_data"] = []
+                            st.session_state["current_chat_id"] = None
+                            st.rerun()
 
         else:
             st.info("No chats found. Create your first one!")
@@ -162,27 +211,39 @@ def render_sidebar_chats():
 
 
 with st.sidebar:
-    if st.button("Menu", icon="📋", use_container_width=True):
-        st.session_state["rag_page"] = "menu"
-        st.session_state["messages_data"] = []
-        st.session_state["current_chat_id"] = None
-        st.rerun()
+    # Hiding the shortcut text beside the button label
+    st.markdown(
+        """
+        <style>
+        /* Collapse the stElementContainer that holds this style tag */
+        div[data-testid="stElementContainer"]:has(.st-key-new_chat_btn_style),
+        div[data-testid="stElementContainer"]:has(style[data-lp-hide-kbd="new_chat_btn"]) {
+            display: none;
+        }
 
-    from streamlit_shortcuts import shortcut_button
+        /* Hide the shortcut badge only on the button with key="new_chat_btn" */
+        .st-key-new_chat_btn button kbd {
+            display: none;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    if shortcut_button(
+    st.button("Menu", icon="📋", use_container_width=True)
+    
+    if st.button(
         "New chat",
-        "ctrl+k",
-        hint=False,
+        key="new_chat_btn",
+        help="Ctrl + Shift + O",
         type="primary",
         icon="📝",
         use_container_width=True,
-        help="Ctrl + K",
+        shortcut="Ctrl+Shift+O"
     ):
-        st.session_state["rag_page"] = "chat"
         st.session_state["messages_data"] = []
         st.session_state["current_chat_id"] = None
-        st.switch_page("pages/chat.py")
+        st.switch_page("pages/features/chat.py")
 
     st.caption("Your chats")
 
@@ -283,10 +344,9 @@ if user:
                 st.session_state["filter_grade"] = user_grade_code
                 st.session_state["filter_grade_select"] = user_grade_long
                 st.session_state["filter_subject_select"] = subject
-                st.session_state["rag_page"] = "chat"
                 st.session_state["messages_data"] = []
                 st.session_state["current_chat_id"] = None
-                st.switch_page("pages/chat.py")
+                st.switch_page("pages/features/chat.py")
 
         if i + 1 < len(subjects_list):
             subject = subjects_list[i + 1]
@@ -300,15 +360,21 @@ if user:
                     st.session_state["filter_grade"] = user_grade_code
                     st.session_state["filter_grade_select"] = user_grade_long
                     st.session_state["filter_subject_select"] = subject
-                    st.session_state["rag_page"] = "chat"
                     st.session_state["messages_data"] = []
                     st.session_state["current_chat_id"] = None
-                    st.switch_page("pages/chat.py")
+                    st.switch_page("pages/features/chat.py")
 else:
     # Guest view: show all grades sorted from prep3 to prim1, with subject buttons under each
     grade_order = [
-        "prep3", "prep2", "prep1",
-        "prim6", "prim5", "prim4", "prim3", "prim2", "prim1"
+        "prep3",
+        "prep2",
+        "prep1",
+        "prim6",
+        "prim5",
+        "prim4",
+        "prim3",
+        "prim2",
+        "prim1",
     ]
 
     for g_code in grade_order:
@@ -334,10 +400,9 @@ else:
                     st.session_state["filter_grade"] = g_code
                     st.session_state["filter_grade_select"] = g_label
                     st.session_state["filter_subject_select"] = subject
-                    st.session_state["rag_page"] = "chat"
                     st.session_state["messages_data"] = []
                     st.session_state["current_chat_id"] = None
-                    st.switch_page("pages/chat.py")
+                    st.switch_page("pages/features/chat.py")
 
             if i + 1 < len(subjects_list):
                 subject = subjects_list[i + 1]
@@ -351,10 +416,9 @@ else:
                         st.session_state["filter_grade"] = g_code
                         st.session_state["filter_grade_select"] = g_label
                         st.session_state["filter_subject_select"] = subject
-                        st.session_state["rag_page"] = "chat"
                         st.session_state["messages_data"] = []
                         st.session_state["current_chat_id"] = None
-                        st.switch_page("pages/chat.py")
+                        st.switch_page("pages/features/chat.py")
 
         " "
 
@@ -369,7 +433,7 @@ else:
             use_container_width=True,
             key="guest_signin_btn",
         ):
-            st.switch_page("pages/signin.py")
+            st.switch_page("pages/auth/signin.py")
     with col2:
         if st.button(
             "Create Account",
@@ -378,4 +442,4 @@ else:
             use_container_width=True,
             key="guest_signup_btn",
         ):
-            st.switch_page("pages/signin.py")
+            st.switch_page("pages/auth/signin.py")

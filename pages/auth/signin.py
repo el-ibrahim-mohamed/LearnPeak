@@ -89,7 +89,7 @@ def header_and_navigation_row(
 ):
     # Navigation and Title
     if st.session_state.get("user_device_type", "mobile") == "mobile":
-        col1, col2 = st.columns(2)
+        col1, col2 = st.columns(2, wrap=False)
 
         if col1.button(
             "Back", icon="🔙", use_container_width=True, disabled=disable_back_btn
@@ -244,7 +244,7 @@ def choose_method():
         type="tertiary",
         use_container_width=True,
     ):
-        st.switch_page("pages/signup.py")
+        st.switch_page("pages/auth/signup.py")
 
 
 # ---------------------------------------------------------
@@ -264,6 +264,7 @@ def enter_email():
             placeholder="Enter your email",
             label_visibility="collapsed",
             icon="📧",
+            type="email"
         )
         error_ph = st.empty()
 
@@ -324,7 +325,7 @@ def enter_email():
             type="tertiary",
         ):
             st.session_state["show_signup_offer"] = False
-            st.switch_page("pages/signup.py")
+            st.switch_page("pages/auth/signup.py")
 
 
 # ---------------------------------------------------------
@@ -429,7 +430,7 @@ def forgot_pwd_email():
     status_ph = st.empty()
     " "
 
-    col1, col2 = st.columns(2)
+    col1, col2 = st.columns(2, wrap=False)
     with col1:
         if st.button("Send Reset Code", type="primary", use_container_width=True):
             if not id.strip():
@@ -482,7 +483,7 @@ def forgot_pwd_otp():
     status_ph = st.empty()
     " "
 
-    col1, col2 = st.columns(2)
+    col1, col2 = st.columns(2, wrap=False)
     with col1:
         if st.button("Verify Code", type="primary", use_container_width=True):
             if not otp or len(otp) != 6:

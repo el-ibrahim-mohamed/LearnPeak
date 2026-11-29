@@ -328,7 +328,7 @@ def choose_method():
         "Already have an account?&thinsp; :blue[Sign in]",
         type="tertiary",
     ):
-        st.switch_page("pages/signin.py")
+        st.switch_page("pages/auth/signin.py")
 
 
 # ---------------------------------------------------------
@@ -564,15 +564,15 @@ def enter_user_info():
             error_ph.error("Full name required")
             return
 
-        if not country.strip():
+        if not country:
             error_ph.error("Country required")
             return
 
-        if not education.strip():
+        if not education:
             error_ph.error("Education system required")
             return
 
-        if not grade.strip():
+        if not grade:
             error_ph.error("Grade required")
             return
 
@@ -584,6 +584,7 @@ def enter_user_info():
         username = st.session_state["signup_username"]
 
         try:
+            signup_method = "google" if st.user else "email"
             user_info = signup.register_email_account(
                 email=email,
                 username=username,
@@ -591,10 +592,11 @@ def enter_user_info():
                 country=country,
                 education=education,
                 grade=grade,
+                signup_method=signup_method,
             )
 
             st.session_state["signup_user_info"] = user_info
-            st.session_state["signup_user_uid"] = user_info["user_uid"]
+            st.session_state["signup_user_uid"] = user_info["uid"]
 
         except Exception as e:
             error_ph.error("Something went wrong while creating your account.")
@@ -613,7 +615,7 @@ def enter_user_info():
 def signup_success():
     st.title("Account created! 🎉", text_alignment="center")
     subtitle_markdown(
-        "Your account has been created successfully.\nThank you for joining 💙."
+        "Your account has been created successfully.\nThank you for joining LearnPeak 💙."
     )
     st.balloons()
 
@@ -627,7 +629,29 @@ def signup_success():
     cookies[user_uid_cookie_name] = st.session_state["signup_user_uid"]
     cookies.save()
 
-    time.sleep(1)
+    time.sleep(1.5)
+
+    # Clean up signup session states
+    signup_keys = (
+        "signup_step",
+        "signup_email",
+        "signup_email_verified",
+        "signup_username",
+        "signup_info",
+        "signup_user_uid",
+        "signup_user_info",
+        "username_from_google",
+        "take_signup_info",
+        "last_resend_time",
+        "signup_username_placeholder",
+        "signup_name_placeholder",
+    )
+
+    for key in signup_keys:
+        st.session_state.pop(key, None)
+
+    # Remove signup navigation parameters
+    st.query_params.clear()
 
     # Log out and auto redirect to home page
     st.logout()

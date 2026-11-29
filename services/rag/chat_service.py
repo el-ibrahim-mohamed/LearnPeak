@@ -27,6 +27,7 @@ class ChatService:
         user_timestamp: str,
         ai_response: str,
         user_files: Optional[List[Dict]] = None,
+        thoughts: Optional[str] = None,
     ):
         """Save user prompt (with optional files metadata) and AI response to chat"""
 
@@ -45,6 +46,9 @@ class ChatService:
             "content": ai_response,
             "timestamp": datetime.now().isoformat(),
         }
+
+        if thoughts and thoughts.strip():
+            assistant_msg["thoughts"] = thoughts.strip()
 
         self.root_ref.child(
             f"users/{self.user_uid}/history/chats/{chat_id}/messages/"
@@ -98,6 +102,7 @@ class ChatService:
         ai_response: str,
         title: str,
         user_files: Optional[List[Dict]] = None,
+        thoughts: Optional[str] = None,
     ): 
         """Save user message and title on the first prompt in one request to save time"""
 
@@ -117,12 +122,15 @@ class ChatService:
             "timestamp": datetime.now().isoformat(),
         }
 
+        if thoughts and thoughts.strip():
+            assistant_msg["thoughts"] = thoughts.strip()
+
         self.root_ref.child(f"users/{self.user_uid}/history/chats/{chat_id}/").update({
             f"messages/{str(uuid.uuid4())}": user_msg,
             f"messages/{str(uuid.uuid4())}": assistant_msg,
             "title": title,
         })
-    
+
     def delete_chat(self, chat_id: str):
         """Delete a chat"""
         self.root_ref.child(f"users/{self.user_uid}/history/chats/{chat_id}").delete()

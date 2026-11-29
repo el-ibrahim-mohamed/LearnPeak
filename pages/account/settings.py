@@ -62,22 +62,6 @@ def save_username_field(username: str):
     return result
 
 
-def sign_out_user():
-    """Clear the auth cookies and sign the user out."""
-    auth_cookie_name = st.secrets["cookies"]["AUTH_NAME"]
-    user_uid_cookie_name = st.secrets["cookies"]["USER_UID_NAME"]
-
-    cookies[auth_cookie_name] = ""
-    cookies[user_uid_cookie_name] = ""
-    cookies.save()
-    time.sleep(0.5)
-
-    st.session_state.pop("user", None)
-    if st.user.is_logged_in:
-        st.logout()
-    st.switch_page("pages/home.py")
-
-
 def delete_user_account():
     """Delete the current user record and clear their cookies."""
     settings_service.delete_account(
@@ -487,7 +471,7 @@ with info_tab:
         "---"
         st.caption("Can't find your book or publisher in the list?")
         if st.button("🔍 Request Missing Book"):
-            st.switch_page("pages/added_books.py")
+            st.switch_page("pages/more/added_books.py")
 
 with account_tab:
     st.subheader("Account settings", icon="⚙️")
@@ -530,10 +514,6 @@ with account_tab:
                 st.warning(message)
                 st.session_state["settings_username"] = user.get("username") or ""
 
-        " "
-
-        if st.button("🚪 Sign out", use_container_width=True, type="secondary"):
-            sign_out_user()
 
     st.subheader("⚠️ Danger zone")
 

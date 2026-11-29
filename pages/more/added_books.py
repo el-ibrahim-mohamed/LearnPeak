@@ -155,20 +155,27 @@ def request_book_form():
         # Row 2: Category and Publisher (Slicing based on Category)
         col1, col2 = st.columns(2)
         with col1:
-            if isinstance(req_subject, str) and "english" in req_subject.lower():
-                req_category_label = st.selectbox(
-                    "English Book Category",
-                    list(ENGLISH_CATEGORIES.keys()),
-                    key="req_english_cat",
-                )
-                req_category = ENGLISH_CATEGORIES[req_category_label]
-            else:
-                req_category_label = st.selectbox(
-                    "Book Category",
-                    list(CATEGORIES.keys()),
-                    key="req_general_cat",
-                )
-                req_category = CATEGORIES[req_category_label]
+            # if isinstance(req_subject, str) and "english" in req_subject.lower():
+            #     req_category_label = st.selectbox(
+            #         "English Book Category",
+            #         list(ENGLISH_CATEGORIES.keys()),
+            #         key="req_english_cat",
+            #     )
+            #     req_category = ENGLISH_CATEGORIES[req_category_label]
+            # else:
+            #     req_category_label = st.selectbox(
+            #         "Book Category",
+            #         list(CATEGORIES.keys()),
+            #         key="req_general_cat",
+            #     )
+            #     req_category = CATEGORIES[req_category_label]
+
+            req_category_label = st.selectbox(
+                "Book Category",
+                list(CATEGORIES.keys()),
+                key="req_general_cat",
+            )
+            req_category = CATEGORIES[req_category_label]
 
         with col2:
             is_assessments_book = req_category == "assessments_book"
