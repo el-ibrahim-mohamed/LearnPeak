@@ -18,67 +18,67 @@ st.set_page_config(
 # Get the requested url
 current_url = st.context.url
 
-# Lock LearnPeak excluding early access passwords
-if "learnpeak.streamlit.app" in current_url:
-    if "early_access_unlocked" not in st.session_state:
-        st.session_state.early_access_unlocked = False
+# # Lock LearnPeak excluding early access passwords
+# if "learnpeak.streamlit.app" in current_url:
+#     if "early_access_unlocked" not in st.session_state:
+#         st.session_state.early_access_unlocked = False
 
-    if not st.session_state.early_access_unlocked:
-        st.markdown(
-            """
-            <div style="
-                padding: 2rem;
-                border-radius: 16px;
-                background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #0f766e 100%);
-                color: white;
-                margin-bottom: 1.5rem;
-            ">
-                <span style="
-                    display: inline-block;
-                    padding: 0.25rem 0.75rem;
-                    border-radius: 999px;
-                    background: rgba(255, 255, 255, 0.16);
-                    font-size: 0.85rem;
-                    font-weight: 600;
-                    letter-spacing: 0.04em;
-                ">PRE-LAUNCH LOCKDOWN</span>
-                <h1 style="margin: 0.75rem 0 0.5rem 0; color: white;">
-                    LearnPeak is gearing up for liftoff! 🚀
-                </h1>
-                <p style="margin: 0; font-size: 1.05rem; color: rgba(255, 255, 255, 0.9);">
-                    We are putting the finishing touches on LearnPeak before its official production launch.
-                    Big things are on the way—and you are just one key away from stepping inside early.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+#     if not st.session_state.early_access_unlocked:
+#         st.markdown(
+#             """
+#             <div style="
+#                 padding: 2rem;
+#                 border-radius: 16px;
+#                 background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #0f766e 100%);
+#                 color: white;
+#                 margin-bottom: 1.5rem;
+#             ">
+#                 <span style="
+#                     display: inline-block;
+#                     padding: 0.25rem 0.75rem;
+#                     border-radius: 999px;
+#                     background: rgba(255, 255, 255, 0.16);
+#                     font-size: 0.85rem;
+#                     font-weight: 600;
+#                     letter-spacing: 0.04em;
+#                 ">PRE-LAUNCH LOCKDOWN</span>
+#                 <h1 style="margin: 0.75rem 0 0.5rem 0; color: white;">
+#                     LearnPeak is gearing up for liftoff! 🚀
+#                 </h1>
+#                 <p style="margin: 0; font-size: 1.05rem; color: rgba(255, 255, 255, 0.9);">
+#                     We are putting the finishing touches on LearnPeak before its official production launch.
+#                     Big things are on the way—and you are just one key away from stepping inside early.
+#                 </p>
+#             </div>
+#             """,
+#             unsafe_allow_html=True,
+#         )
 
-        with st.container(border=True):
-            st.subheader("🔑 Have an Early Access Password?")
-            st.write(
-                "Enter your early access password below to unlock the preview environment."
-            )
+#         with st.container(border=True):
+#             st.subheader("🔑 Have an Early Access Password?")
+#             st.write(
+#                 "Enter your early access password below to unlock the preview environment."
+#             )
 
-            with st.form("early_access_form", clear_on_submit=False):
-                password = st.text_input(
-                    "Early Access Password",
-                    type="password",
-                    placeholder="Enter early access code...",
-                )
-                submitted = st.form_submit_button("Unlock LearnPeak", type="primary")
+#             with st.form("early_access_form", clear_on_submit=False):
+#                 password = st.text_input(
+#                     "Early Access Password",
+#                     type="password",
+#                     placeholder="Enter early access code...",
+#                 )
+#                 submitted = st.form_submit_button("Unlock LearnPeak", type="primary")
 
-            if submitted:
-                if password == "a1b2c3":
-                    st.session_state.early_access_unlocked = True
-                    st.success("Access granted! Welcome to LearnPeak Early Access 🎉")
-                    st.rerun()
-                else:
-                    st.error(
-                        "That password did not match. Double-check your code or stay tuned for our official launch!"
-                    )
+#             if submitted:
+#                 if password == "a1b2c3":
+#                     st.session_state.early_access_unlocked = True
+#                     st.success("Access granted! Welcome to LearnPeak Early Access 🎉")
+#                     st.rerun()
+#                 else:
+#                     st.error(
+#                         "That password did not match. Double-check your code or stay tuned for our official launch!"
+#                     )
 
-        st.stop()
+#         st.stop()
 
 # --- Constants ---
 WELCOME_COOKIE_NAME = "welcome_completed"
