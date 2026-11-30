@@ -189,10 +189,13 @@ def render_onboarding_deck():
                 width="stretch",
             )
 
+    welcome_ph = st.empty()
+
     if explore_btn:
+        welcome_ph.success("Welcome to LearnPeak!", icon="🏔️")
         cookies["welcome_completed"] = "True"
         cookies.save()
-        time.sleep(1.5)
+        time.sleep(1.2)
         st.session_state["welcome_completed"] = True
         st.switch_page("pages/root/home.py")
 
