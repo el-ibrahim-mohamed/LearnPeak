@@ -234,7 +234,7 @@ def choose_method():
     if st.button("**Continue with Google**", key=google_key, use_container_width=True):
         cookies["google_auth_clicked_at"] = datetime.now().isoformat()
         cookies.save()
-        time.sleep(0.2)
+        time.sleep(0.4)
 
         st.login()
 

@@ -11,7 +11,7 @@ def sign_out_user():
     cookies[auth_cookie_name] = ""
     cookies[user_uid_cookie_name] = ""
     cookies.save()
-    time.sleep(0.5)
+    time.sleep(0.4)
 
     st.session_state.pop("user", None)
     if st.user.is_logged_in:
