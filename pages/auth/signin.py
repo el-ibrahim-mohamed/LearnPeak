@@ -387,7 +387,7 @@ def verify_email():
         time.sleep(1)
 
         # Redirect back to the home page
-        st.switch_page("pages/home.py")
+        st.switch_page("pages/root/home.py")
 
     # ---------------------------------------------------------
     # RESEND CODE (STATIC COOLDOWN)

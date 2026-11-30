@@ -16,6 +16,6 @@ def sign_out_user():
     st.session_state.pop("user", None)
     if st.user.is_logged_in:
         st.logout()
-    st.switch_page("pages/home.py")
+    st.switch_page("pages/root/home.py")
 
 sign_out_user()

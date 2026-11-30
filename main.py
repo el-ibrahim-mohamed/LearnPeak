@@ -312,7 +312,7 @@ def load_app():
 
     # Home
     home = st.Page(
-        "pages/home.py",
+        "pages/root/home.py",
         title="Home",
         icon="🏠",
         default=True,
@@ -333,7 +333,7 @@ def load_app():
 
     # Welcome Walkthrough
     welcome = st.Page(
-        "pages/welcome.py",
+        "pages/root/welcome.py",
         title="Welcome Aboard",
         icon="👋",
         visibility="hidden",
@@ -462,6 +462,8 @@ if "app_loaded" not in st.session_state:
 
     if not st.session_state.get("welcome_completed"):
         get_user_device_type()
+        if pg.url_path != "welcome":
+            st.switch_page("pages/root/welcome.py")
 
     # An explicit page in the URL overwrites the user's preferred starting page.
     explicit_page = get_requested_page_from_url(current_url)

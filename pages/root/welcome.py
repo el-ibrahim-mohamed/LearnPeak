@@ -194,7 +194,7 @@ def render_onboarding_deck():
         cookies.save()
         time.sleep(0.2)
         st.session_state["welcome_completed"] = True
-        st.switch_page("pages/home.py")
+        st.switch_page("pages/root/home.py")
 
 
 render_onboarding_deck()

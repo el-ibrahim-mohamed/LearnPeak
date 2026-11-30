@@ -16,8 +16,8 @@ PAGES_MAPPING = {
     "study_strategies": "pages/features/study_strategies.py",
     "about": "pages/more/about.py",
     "added_books": "pages/more/added_books.py",
-    "home": "pages/home.py",
-    "welcome": "pages/welcome.py",
+    "home": "pages/root/home.py",
+    "welcome": "pages/root/welcome.py",
 }
 
 # ==========================================

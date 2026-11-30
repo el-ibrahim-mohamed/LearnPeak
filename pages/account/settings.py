@@ -84,7 +84,7 @@ def delete_user_account():
 
     if st.user.is_logged_in:
         st.logout()
-    st.switch_page("pages/home.py")
+    st.switch_page("pages/root/home.py")
 
 
 def get_key_by_value(d: dict, value):
