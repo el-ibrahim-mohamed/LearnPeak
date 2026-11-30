@@ -192,7 +192,7 @@ def render_onboarding_deck():
     if explore_btn:
         cookies["welcome_completed"] = "True"
         cookies.save()
-        time.sleep(0.5)
+        time.sleep(1.5)
         st.session_state["welcome_completed"] = True
         st.switch_page("pages/root/home.py")
 
