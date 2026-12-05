@@ -150,7 +150,7 @@ class RagService:
                     combined.append(payload)
 
         return self.deduplicate_chunks(combined)
-    
+
     def scroll(self, scroll_filter: Filter):
         all_points = []
         offset = None
@@ -320,12 +320,15 @@ class RagService:
     @staticmethod
     def _end_of_day_timestamp() -> float:
         now = datetime.now()
-        return now.replace(hour=23, minute=59, second=59, microsecond=999999).timestamp()
+        return now.replace(
+            hour=23, minute=59, second=59, microsecond=999999
+        ).timestamp()
 
     def _get_rpd_cache(self) -> dict[str, float]:
         """Reads session RPD cache, loading from Firebase RTDB once per session."""
         try:
             import streamlit as st
+
             ss = st.session_state
         except Exception:
             ss = None
