@@ -1469,7 +1469,7 @@ if user_input:
                     category_code=category_code,
                 )
             else:
-                # Follow-up turn within carry-over window: refresh related chunks with current query
+                # Follow-up turn within carry-over window, refresh related chunks with current query
                 carried_mode = prev_payload.get("page_mode", "explanation")
                 refreshed_related = rag_service.search(
                     user_query,
