@@ -19,6 +19,7 @@ from qdrant_client.models import (
     MatchAny,
     MatchValue,
     PointStruct,
+    QueryRequest,
 )
 
 from services.rag.embedding_service import EmbeddingService
@@ -87,7 +88,7 @@ class RagService:
         self,
         user_question: str,
         limit: int = 10,
-        score_threshold: float = 0.8,
+        score_threshold: float = 0.6,
         query_filter: Optional[Filter] = None,
     ) -> list[dict]:
         """
@@ -108,6 +109,48 @@ class RagService:
 
         return [res.payload for res in results] if results else []
 
+    def search_questions_batch(
+        self,
+        questions: list[str],
+        query_filter: Optional[Filter] = None,
+        limit_per_question: int = 3,
+        score_threshold: float = 0.0,
+    ) -> list[dict]:
+        """
+        Embeds all questions and fires a single Qdrant `query_batch_points` call,
+        returning deduplicated payload dicts across all questions.
+        """
+        if not questions:
+            return []
+
+        query_embeddings = self.embedding_service.embed(questions, "query")
+
+        requests = [
+            QueryRequest(
+                query=emb,
+                filter=query_filter,
+                limit=limit_per_question,
+                score_threshold=score_threshold,
+                with_payload=True,
+            )
+            for emb in query_embeddings
+        ]
+
+        responses = self.qdrant_service.query_batch_points(
+            collection_name=self.collection_name,
+            requests=requests,
+        )
+
+        combined: list[dict] = []
+        for resp in responses or []:
+            points = getattr(resp, "points", resp) or []
+            for pt in points:
+                payload = getattr(pt, "payload", None)
+                if payload:
+                    combined.append(payload)
+
+        return self.deduplicate_chunks(combined)
+    
     def scroll(self, scroll_filter: Filter):
         all_points = []
         offset = None
@@ -504,6 +547,7 @@ class RagService:
         err = RuntimeError(msg)
         err.user_message = msg
         raise err
+
     # -------------------------
     # AI Mode Methods
     # -------------------------
@@ -541,7 +585,7 @@ class RagService:
                 answer_parts.append(fallback_text)
 
         return "".join(thought_parts), "".join(answer_parts)
-    
+
     def get_textbook_page(
         self,
         page_num: int,
@@ -644,7 +688,7 @@ class RagService:
                 print(f"Failed to upload {file_name} to Gemini Files API: {e}")
 
         return file_metadata_list
-   
+
     def generate_response(
         self,
         user_query,
@@ -778,7 +822,29 @@ class RagService:
         err = RuntimeError(msg)
         err.user_message = msg
         raise err
-    
+
+    @classmethod
+    def _deduplicate_priority_lists(cls, *chunk_lists: list[dict]) -> list[list[dict]]:
+        """
+        Deduplicates across multiple lists in priority order so an earlier list
+        keeps any chunk ID it already contains; later lists drop already-seen IDs.
+        """
+        seen_ids: set = set()
+        result: list[list[dict]] = []
+
+        for chunks in chunk_lists:
+            unique_for_list: list[dict] = []
+            for chunk in cls.deduplicate_chunks(chunks or []):
+                chunk_id = chunk.get("id")
+                if chunk_id is not None:
+                    if chunk_id in seen_ids:
+                        continue
+                    seen_ids.add(chunk_id)
+                unique_for_list.append(chunk)
+            result.append(unique_for_list)
+
+        return result
+
     def ai_instructions(
         self,
         user_query: str,
@@ -796,9 +862,6 @@ class RagService:
         active_filters = active_filters or {}
         category_code = active_filters.get("category")
 
-        # --------------------------------------------------
-        # System instructions
-        # --------------------------------------------------
         system_instructions = f"""
 You are LearnPeak's AI RAG Assistant, an expert tutor on an AI learning platform aligned with student curricula and textbooks.
 
@@ -874,7 +937,7 @@ Required Citations Format (Assessments Book):
 4. Use headers (###) to separate different sub-topics if the answer is long or addresses multiple questions.
 5. For math symbols, variables, and equations, strictly follow KaTeX rules (`$...$` for inline math and `$$...$$` for display math, without placing math inside code blocks).
 """
-        
+
         # --------------------------------------------------
         # Build Gemini conversation contents
         # --------------------------------------------------
@@ -926,72 +989,112 @@ Required Citations Format (Assessments Book):
             if parts:
                 contents.append(types.Content(role=role, parts=parts))
 
-        # Deduplicate & enrich sources by category
+        # Collect & deduplicate all prompt sections based on page_mode and retrieved chunks
         sources_dict = sources if isinstance(sources, dict) else {}
-        extracted_page_chunks = self.deduplicate_chunks(
-            sources_dict.get("extracted_page_chunks") or []
-        )
-        primary_chunks = self.deduplicate_chunks(
-            sources_dict.get("primary_chunks") or []
-        )
+        page_mode = sources_dict.get("page_mode") or "none"
 
-        if category_code == "assessments_book":
-            ab_chunks = [
-                c
-                for c in extracted_page_chunks
-                if c.get("category") == "assessments_book"
-            ] + [c for c in primary_chunks if c.get("category") == "assessments_book"]
-            main_book_chunks = [
-                c
-                for c in extracted_page_chunks
-                if c.get("category") != "assessments_book"
-            ] + [c for c in primary_chunks if c.get("category") != "assessments_book"]
+        raw_mentioned = sources_dict.get("mentioned_pages_chunks") or []
+        raw_answers = sources_dict.get("pages_answers_chunks") or []
+        raw_related = sources_dict.get("related_chunks") or []
+        raw_ext_source = sources_dict.get("external_book_source_chunks") or []
 
-            ab_chunks = self.deduplicate_chunks(ab_chunks)
-            main_book_chunks = self.deduplicate_chunks(main_book_chunks)
+        has_any_page = bool(raw_mentioned) or page_mode in ("questions", "explanation")
+        sections_blocks: list[str] = []
 
-            ab_text = self.enrich_sources(ab_chunks)
-            main_book_text = self.enrich_sources(main_book_chunks)
+        if has_any_page:
+            if page_mode == "questions":
+                m_c, ans_c, rel_c, ext_c = self._deduplicate_priority_lists(
+                    raw_mentioned,
+                    raw_answers,
+                    raw_related,
+                    raw_ext_source,
+                )
+                combined_related = self.deduplicate_chunks(rel_c + ext_c)
 
-            sources_text = (
-                "--------------------------------------------------\n"
-                "Assessments Book Source Pages\n"
-                "--------------------------------------------------\n"
-                f"{ab_text}\n\n"
-                "--------------------------------------------------\n"
-                "Main Book Explanation Source Pages\n"
-                "--------------------------------------------------\n"
-                f"{main_book_text}"
-            ).strip()
-        else:
-            # Main / external book flow
-            if extracted_page_chunks:
-                mentioned_text = self.enrich_sources(extracted_page_chunks)
-                explanation_text = self.enrich_sources(primary_chunks)
+                if category_code == "assessments_book":
+                    sections_blocks.append(
+                        "--------------------------------------------------\n"
+                        "Assessments Book Mentioned Pages\n"
+                        "--------------------------------------------------\n"
+                        f"{self.format_search_results(m_c)}"
+                    )
+                else:
+                    sections_blocks.append(
+                        "--------------------------------------------------\n"
+                        "Mentioned Pages\n"
+                        "--------------------------------------------------\n"
+                        f"{self.format_search_results(m_c)}"
+                    )
 
-                sources_text = (
+                sections_blocks.append(
+                    "--------------------------------------------------\n"
+                    "Pages Answers Chunks\n"
+                    "--------------------------------------------------\n"
+                    f"{self.format_search_results(ans_c)}"
+                )
+                sections_blocks.append(
+                    "--------------------------------------------------\n"
+                    "Related Chunks\n"
+                    "--------------------------------------------------\n"
+                    f"{self.format_search_results(combined_related)}"
+                )
+
+            elif category_code == "assessments_book" and page_mode == "explanation":
+                m_c, ext_c, rel_c = self._deduplicate_priority_lists(
+                    raw_mentioned,
+                    raw_ext_source,
+                    raw_related,
+                )
+                combined_ext = self.deduplicate_chunks(ext_c + rel_c)
+
+                sections_blocks.append(
+                    "--------------------------------------------------\n"
+                    "Assessments Book Mentioned Pages\n"
+                    "--------------------------------------------------\n"
+                    f"{self.format_search_results(m_c)}"
+                )
+                sections_blocks.append(
+                    "--------------------------------------------------\n"
+                    "External Book Source Chunks\n"
+                    "--------------------------------------------------\n"
+                    f"{self.format_search_results(combined_ext)}"
+                )
+
+            else:
+                m_c, rel_c, ext_c = self._deduplicate_priority_lists(
+                    raw_mentioned,
+                    raw_related,
+                    raw_ext_source,
+                )
+                combined_rel = self.deduplicate_chunks(rel_c + ext_c)
+
+                sections_blocks.append(
                     "--------------------------------------------------\n"
                     "Mentioned Pages\n"
                     "--------------------------------------------------\n"
-                    f"{mentioned_text}\n\n"
+                    f"{self.format_search_results(m_c)}"
+                )
+                sections_blocks.append(
                     "--------------------------------------------------\n"
-                    "Explanation Pages\n"
+                    "Related Chunks\n"
                     "--------------------------------------------------\n"
-                    f"{explanation_text}"
+                    f"{self.format_search_results(combined_rel)}"
+                )
+
+            sources_text = "\n\n".join(sections_blocks).strip()
+        else:
+            (rel_c,) = self._deduplicate_priority_lists(raw_related)
+            if rel_c:
+                sources_text = (
+                    "--------------------------------------------------\n"
+                    "Related Chunks\n"
+                    "--------------------------------------------------\n"
+                    f"{self.format_search_results(rel_c)}"
                 ).strip()
             else:
-                if primary_chunks:
-                    enriched_text = self.enrich_sources(primary_chunks)
-                    sources_text = (
-                        "--------------------------------------------------\n"
-                        "Source Pages\n"
-                        "--------------------------------------------------\n"
-                        f"{enriched_text}"
-                    ).strip()
-                else:
-                    sources_text = (
-                        "No relevant textbook sources were retrieved for this turn."
-                    )
+                sources_text = (
+                    "No relevant textbook sources were retrieved for this turn."
+                )
 
         # Output format
         if output_format == "text_stream":
@@ -1093,7 +1196,7 @@ CURRENT STUDENT MESSAGE
         text = re.sub(r"\$\$+\|", "$$", text)
         text = re.sub(r"(?<!\$)\$(?=\|)", "$$", text)
         return text
-    
+
     @staticmethod
     def deduplicate_chunks(chunks_payloads: list[dict]) -> list[dict]:
         """

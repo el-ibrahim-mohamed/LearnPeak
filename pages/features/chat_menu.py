@@ -29,35 +29,35 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
             api_key=st.secrets["qdrant"]["API_KEY"],
             vector_size=vector_size,
         )
-        qdrant_service.ensure_collection_exists()
+        # qdrant_service.ensure_collection_exists()
 
-        for payload_key in [
-            "id",
-            "batch_id",
-            "country",
-            "education",
-            "book_publisher",
-            "grade",
-            "subject",
-            "category",
-        ]:
-            qdrant_service.create_payload_index(
-                qdrant_service.collection_name,
-                payload_key,
-                field_schema=PayloadSchemaType.KEYWORD,
-            )
+        # for payload_key in [
+        #     "id",
+        #     "batch_id",
+        #     "country",
+        #     "education",
+        #     "book_publisher",
+        #     "grade",
+        #     "subject",
+        #     "category",
+        # ]:
+        #     qdrant_service.create_payload_index(
+        #         qdrant_service.collection_name,
+        #         payload_key,
+        #         field_schema=PayloadSchemaType.KEYWORD,
+        #     )
 
-        for payload_key in [
-            "term",
-            "unit_num",
-            "lesson_num",
-            "page_num",
-        ]:
-            qdrant_service.create_payload_index(
-                qdrant_service.collection_name,
-                payload_key,
-                field_schema=PayloadSchemaType.INTEGER,
-            )
+        # for payload_key in [
+        #     "term",
+        #     "unit_num",
+        #     "lesson_num",
+        #     "page_num",
+        # ]:
+        #     qdrant_service.create_payload_index(
+        #         qdrant_service.collection_name,
+        #         payload_key,
+        #         field_schema=PayloadSchemaType.INTEGER,
+        #     )
 
         return qdrant_service
 
@@ -70,10 +70,12 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
             qdrant_service=qdrant_service,
             embedding_service=embedding_service,
             gemini_client=st.session_state["client"],
+            root_ref=st.session_state.get("root_ref"),
         )
         return rag_service
 
     rag_service = init_rag_services()
+
 
 if user and user.get("uid"):
     chat_service = ChatService(st.session_state.get("root_ref"), user["uid"])
@@ -82,6 +84,7 @@ if "sidebar_update_key" not in st.session_state:
     st.session_state["sidebar_update_key"] = 0
 
 
+# --- Sidebar Chats Functions ---
 @st.cache_data(ttl=3600, show_spinner=False)
 def get_cached_chats(user_uid: str):
     return chat_service.get_chats(user_uid)
@@ -198,6 +201,7 @@ def render_sidebar_chats():
                         ):
                             chat_service.delete_chat(chat["id"])
                             clear_cached_chats()
+
                             st.session_state["sidebar_update_key"] = counter + 1
                             st.session_state["messages_data"] = []
                             st.session_state["current_chat_id"] = None
@@ -208,6 +212,37 @@ def render_sidebar_chats():
 
     else:
         st.info("Sign in to save your chats.")
+
+
+@st.dialog("Good to Know", icon=":material/info:")
+def chat_system_info():
+    st.markdown("""
+        :red-badge[:material/smart_toy: AI Disclaimer]  
+        LearnPeak uses AI and can make mistakes. Double-check important details.
+        """)
+
+    st.subheader("Small Limitations")
+    st.caption("A quick heads-up on a few current limitations in Ask Your Book:")
+
+    st.markdown("""
+        :blue-badge[:material/image: Diagrams & Images]  
+        Right now, I can only read the :blue[**text**] from your book—not pictures or diagrams. If you have a question about a diagram, **snap a photo** and upload it directly in the chat!
+
+        :orange-badge[:material/auto_stories: Revision Pages]  
+        Some end-of-unit revision pages aren't available in the digital book files yet, so I might not see those questions.
+
+        :violet-badge[:material/target: Focused Questions]  
+        I work best on **specific** lessons or topics. Asking me to cover the whole book at once (like a full-book quiz) isn't supported yet.
+        """)
+
+    st.subheader("Tips")
+    st.markdown("""
+            :green-badge[:material/grading: Grading Answers]  
+            When uploading your answers to be graded, mention a page number or choose filters for **best results**.
+            """)
+
+    if st.button("Got it!", type="primary", use_container_width=True):
+        st.rerun()
 
 
 with st.sidebar:
@@ -230,16 +265,27 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    st.button("Menu", icon="📋", use_container_width=True)
-    
+    with st.container(border=False, horizontal=True, wrap=False, gap="xsmall"):
+        st.button(
+            "Menu",
+            icon=":material/format_list_bulleted:",
+            use_container_width=True,
+        )
+
+        st.button(
+            "",
+            on_click=chat_system_info,
+            icon=":material/info:",
+        )
+
     if st.button(
         "New chat",
         key="new_chat_btn",
         help="Ctrl + Shift + O",
         type="primary",
-        icon="📝",
+        icon=":material/edit_square:",
         use_container_width=True,
-        shortcut="Ctrl+Shift+O"
+        shortcut="Ctrl+Shift+O",
     ):
         st.session_state["messages_data"] = []
         st.session_state["current_chat_id"] = None
@@ -252,8 +298,8 @@ with st.sidebar:
         "current_chat_id"
     )
 
+    chat_history_placeholder = st.empty()
     if is_creating_new_chat:
-        chat_history_placeholder = st.empty()
         with chat_history_placeholder.container():
             render_sidebar_chats()
     else:
