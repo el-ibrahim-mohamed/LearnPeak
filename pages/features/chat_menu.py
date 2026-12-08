@@ -1,5 +1,6 @@
 import streamlit as st
 from services.rag.chat_service import ChatService
+from services.rag.chat_state import open_chat, start_new_chat
 from config import *
 
 # Set page config
@@ -173,9 +174,7 @@ def render_sidebar_chats():
                     ):
                         db_chat_messages = chat_service.get_chat_messages(chat["id"])
 
-                        st.session_state["current_chat_id"] = chat["id"]
-                        st.session_state["messages_data"] = db_chat_messages
-                        st.session_state["scroll_to_bottom"] = True
+                        open_chat(chat["id"], db_chat_messages)
                         st.switch_page("pages/features/chat.py")
 
                     popover_key = f"chat_popover_{chat['id']}_{counter}"
@@ -203,8 +202,9 @@ def render_sidebar_chats():
                             clear_cached_chats()
 
                             st.session_state["sidebar_update_key"] = counter + 1
-                            st.session_state["messages_data"] = []
-                            st.session_state["current_chat_id"] = None
+                            # Keep the open chat unless it is the one deleted
+                            if chat["id"] == st.session_state.get("current_chat_id"):
+                                start_new_chat()
                             st.rerun()
 
         else:
@@ -287,8 +287,7 @@ with st.sidebar:
         use_container_width=True,
         shortcut="Ctrl+Shift+O",
     ):
-        st.session_state["messages_data"] = []
-        st.session_state["current_chat_id"] = None
+        start_new_chat()
         st.switch_page("pages/features/chat.py")
 
     st.caption("Your chats")
@@ -390,8 +389,7 @@ if user:
                 st.session_state["filter_grade"] = user_grade_code
                 st.session_state["filter_grade_select"] = user_grade_long
                 st.session_state["filter_subject_select"] = subject
-                st.session_state["messages_data"] = []
-                st.session_state["current_chat_id"] = None
+                start_new_chat()
                 st.switch_page("pages/features/chat.py")
 
         if i + 1 < len(subjects_list):
@@ -406,8 +404,7 @@ if user:
                     st.session_state["filter_grade"] = user_grade_code
                     st.session_state["filter_grade_select"] = user_grade_long
                     st.session_state["filter_subject_select"] = subject
-                    st.session_state["messages_data"] = []
-                    st.session_state["current_chat_id"] = None
+                    start_new_chat()
                     st.switch_page("pages/features/chat.py")
 else:
     # Guest view: show all grades sorted from prep3 to prim1, with subject buttons under each
@@ -446,8 +443,7 @@ else:
                     st.session_state["filter_grade"] = g_code
                     st.session_state["filter_grade_select"] = g_label
                     st.session_state["filter_subject_select"] = subject
-                    st.session_state["messages_data"] = []
-                    st.session_state["current_chat_id"] = None
+                    start_new_chat()
                     st.switch_page("pages/features/chat.py")
 
             if i + 1 < len(subjects_list):
@@ -462,8 +458,7 @@ else:
                         st.session_state["filter_grade"] = g_code
                         st.session_state["filter_grade_select"] = g_label
                         st.session_state["filter_subject_select"] = subject
-                        st.session_state["messages_data"] = []
-                        st.session_state["current_chat_id"] = None
+                        start_new_chat()
                         st.switch_page("pages/features/chat.py")
 
         " "
@@ -488,4 +483,4 @@ else:
             use_container_width=True,
             key="guest_signup_btn",
         ):
-            st.switch_page("pages/auth/signin.py")
+            st.switch_page("pages/auth/signup.py")

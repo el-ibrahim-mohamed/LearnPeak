@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 import json
 import re
@@ -8,6 +8,7 @@ from typing import Callable, Literal, Optional
 import uuid
 from pydantic import BaseModel, Field
 import zipfile
+from zoneinfo import ZoneInfo
 
 import pymupdf
 from google import genai
@@ -22,6 +23,7 @@ from qdrant_client.models import (
     QueryRequest,
 )
 
+from services.rag.attachments import is_expired, prepare_attachment
 from services.rag.embedding_service import EmbeddingService
 from services.rag.qdrant_service import QdrantService
 from config import *
@@ -88,12 +90,15 @@ class RagService:
         self,
         user_question: str,
         limit: int = 10,
-        score_threshold: float = 0.6,
+        score_threshold: float = RAG_SCORE_THRESHOLD,
         query_filter: Optional[Filter] = None,
     ) -> list[dict]:
         """
         Takes raw user question string, encodes internally, returns list of payload dicts.
         """
+
+        if not user_question or not user_question.strip():
+            return []
 
         query_embedding = self.embedding_service.embed([user_question], "query")[0]
 
@@ -106,6 +111,7 @@ class RagService:
         )
 
         results = response.points
+        print(f"[Search] scores: {[round(res.score, 3) for res in results]}")
 
         return [res.payload for res in results] if results else []
 
@@ -319,10 +325,12 @@ class RagService:
 
     @staticmethod
     def _end_of_day_timestamp() -> float:
-        now = datetime.now()
-        return now.replace(
-            hour=23, minute=59, second=59, microsecond=999999
-        ).timestamp()
+        """Gemini daily quotas reset at midnight Pacific time."""
+        now = datetime.now(ZoneInfo("America/Los_Angeles"))
+        next_midnight = (now + timedelta(days=1)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        return next_midnight.timestamp()
 
     def _get_rpd_cache(self) -> dict[str, float]:
         """Reads session RPD cache, loading from Firebase RTDB once per session."""
@@ -549,6 +557,7 @@ class RagService:
         msg = self._resolve_all_failed_message(errors)
         err = RuntimeError(msg)
         err.user_message = msg
+        err.bad_request = any(e.get("code") == 400 for e in errors)
         raise err
 
     # -------------------------
@@ -653,22 +662,12 @@ class RagService:
             return file_metadata_list
 
         for file in uploaded_files:
-            file_bytes = file.getvalue()
-            mime_type = file.type or "application/octet-stream"
             file_name = file.name
 
-            if mime_type.startswith("image/"):
-                category = "image"
-            elif mime_type == "application/pdf":
-                category = "pdf"
-            elif "code" in mime_type or file_name.endswith(
-                (".py", ".js", ".html", ".css", ".json", ".csv")
-            ):
-                category = "code"
-            else:
-                category = "document"
-
             try:
+                file_bytes, mime_type, category = prepare_attachment(
+                    file_name, file.getvalue()
+                )
                 uploaded_doc = self.gemini_client.files.upload(
                     file=BytesIO(file_bytes),
                     config=types.UploadFileConfig(
@@ -683,6 +682,7 @@ class RagService:
                     "file_type_category": category,
                     "gemini_file_uri": uploaded_doc.uri,
                     "gemini_file_name": uploaded_doc.name,
+                    "uploaded_at": datetime.now(timezone.utc).isoformat(),
                 }
 
                 file_metadata_list.append(file_info)
@@ -824,6 +824,7 @@ class RagService:
         msg = self._resolve_all_failed_message(errors)
         err = RuntimeError(msg)
         err.user_message = msg
+        err.bad_request = any(e.get("code") == 400 for e in errors)
         raise err
 
     @classmethod
@@ -987,7 +988,23 @@ Required Citations Format (Assessments Book):
 
             message_files = msg.get("files")
             if isinstance(message_files, list):
-                add_file_parts(parts, message_files)
+                usable_files = []
+                for file_info in message_files:
+                    if not isinstance(file_info, dict):
+                        continue
+                    if is_expired(file_info, msg.get("timestamp")):
+                        parts.append(
+                            types.Part.from_text(
+                                text=(
+                                    f"[An earlier attachment, '{file_info.get('file_name')}', "
+                                    "is no longer available. Ask the student to upload "
+                                    "it again if you need it.]"
+                                )
+                            )
+                        )
+                    else:
+                        usable_files.append(file_info)
+                add_file_parts(parts, usable_files)
 
             if parts:
                 contents.append(types.Content(role=role, parts=parts))
@@ -1191,14 +1208,39 @@ CURRENT STUDENT MESSAGE
     @staticmethod
     def sanitize_latex(text: str) -> str:
         """
-        Replaces '$|' with '$$' and strips any trailing '|' right after '$$'.
+        Removes stray '|' characters that the model sometimes puts next to math
+        delimiters. A '|' that has a partner (absolute value) is left alone.
         """
         if not text:
             return ""
 
-        text = re.sub(r"\$\$+\|", "$$", text)
-        text = re.sub(r"(?<!\$)\$(?=\|)", "$$", text)
-        return text
+        span = re.compile(
+            r"(?<!\\)\$\$(?P<display>.+?)(?<!\\)\$\$(?P<after_display>\|(?=[ \t]*(?:\n|$)))?"
+            r"|(?<![\\$])\$(?!\$)(?P<inline>[^\n$]+?)(?<!\\)\$(?!\$)(?P<after_inline>\|)?",
+            re.DOTALL,
+        )
+
+        def fix(match: re.Match) -> str:
+            is_display = match.group("display") is not None
+            content = match.group("display" if is_display else "inline")
+            after = match.group("after_display" if is_display else "after_inline") or ""
+            delimiter = "$$" if is_display else "$"
+
+            line_start = text.rfind("\n", 0, match.start()) + 1
+            in_table = "|" in text[line_start : match.start()]
+
+            pipes = len(re.findall(r"(?<!\\)\|", content))
+            if pipes % 2 == 1 and content.lstrip().startswith("|"):
+                content = content.lstrip()[1:]
+                if not is_display and after and not in_table:
+                    # "$| formula $|" was meant to be display math
+                    delimiter, after = "$$", ""
+            elif is_display and after and not in_table:
+                after = ""
+
+            return f"{delimiter}{content}{delimiter}{after}"
+
+        return span.sub(fix, text)
 
     @staticmethod
     def deduplicate_chunks(chunks_payloads: list[dict]) -> list[dict]:

@@ -16,3 +16,4 @@ pytesseract
 PyMuPDF
 user-agents
 mistralai
+tzdata

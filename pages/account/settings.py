@@ -1,6 +1,7 @@
 import streamlit as st
 import time
 from services.account.settings import AccountSettingsService
+from services.rag.chat_state import clear_user_session
 from config import *
 
 # ---------------------------------------------------------
@@ -77,7 +78,7 @@ def delete_user_account():
     cookies[user_uid_cookie_name] = ""
     cookies.save()
 
-    st.session_state.pop("user", None)
+    clear_user_session()
 
     st.success("Your account has been deleted.")
     time.sleep(1.2)
@@ -466,6 +467,11 @@ with info_tab:
             root_ref.child(
                 f"users/{user["uid"]}/info/preferred_book_publishers"
             ).update(updated_publishers)
+            # Apply the choice to this session too, not only to the database
+            update_session_user(
+                "preferred_book_publishers",
+                {**current_user_pubs, **updated_publishers},
+            )
             st.toast("Publisher preferences updated successfully!", icon="✅")
 
         "---"

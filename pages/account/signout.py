@@ -1,5 +1,6 @@
 import streamlit as st
 import time
+from services.rag.chat_state import clear_user_session
 
 cookies = st.session_state.get("cookies")
 
@@ -13,7 +14,7 @@ def sign_out_user():
     cookies.save()
     time.sleep(0.4)
 
-    st.session_state.pop("user", None)
+    clear_user_session()
     if st.user.is_logged_in:
         st.logout()
     st.switch_page("pages/root/home.py")

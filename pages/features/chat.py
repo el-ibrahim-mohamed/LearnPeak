@@ -1,8 +1,15 @@
 import streamlit as st
 import re
 from datetime import datetime
-import unicodedata
+from itertools import count
 from services.rag.chat_service import ChatService
+from services.rag.chat_state import open_chat, reset_page_memory, start_new_chat
+from services.rag.helpers import (
+    build_search_query,
+    extract_requested_pages,
+    get_text_direction,
+    pick_publisher,
+)
 from typing import Optional
 from config import *
 
@@ -25,6 +32,7 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
             Filter,
             FieldCondition,
             MatchAny,
+            MatchValue,
         )
         from services.rag.embedding_service import EmbeddingService
         from services.rag.qdrant_service import QdrantService
@@ -246,11 +254,11 @@ if "messages_data" not in st.session_state:
 
 # Initialize carried-over page context and turn counter
 if "carried_over_pages" not in st.session_state:
-    st.session_state["carried_over_pages"] = []
-if "page_memory_turns_left" not in st.session_state:
-    st.session_state["page_memory_turns_left"] = 0
-if "carried_over_sources_payload" not in st.session_state:
-    st.session_state["carried_over_sources_payload"] = {}
+    reset_page_memory()
+
+
+def get_target_publisher(grade: str, subject: str) -> Optional[str]:
+    return pick_publisher(user, grade, subject)
 
 
 def get_textbook_page(page_num: int):
@@ -268,11 +276,12 @@ def get_textbook_page(page_num: int):
     subject = SUBJECTS.get(subject_label) if subject_label else None
     category = st.session_state.get("filter_category_code") or "external_book"
 
-    publisher = None
-    if subject and user and user.get("info", {}).get("preferred_book_publishers"):
-        publisher = user["info"]["preferred_book_publishers"].get(subject)
-    if not publisher and subject:
-        publisher = DEFAULT_PUBLISHERS.get(subject, "el-moasser")
+    # The Assessments Book is published by the Ministry of Education
+    publisher = (
+        "moe"
+        if category == "assessments_book"
+        else get_target_publisher(grade, subject)
+    )
 
     return rag_service.get_textbook_page(
         page_num=page_num,
@@ -372,9 +381,7 @@ def render_sidebar_chats():
                     ):
                         db_chat_messages = chat_service.get_chat_messages(chat["id"])
 
-                        st.session_state["current_chat_id"] = chat["id"]
-                        st.session_state["messages_data"] = db_chat_messages
-                        st.session_state["scroll_to_bottom"] = True
+                        open_chat(chat["id"], db_chat_messages)
                         st.rerun()
 
                     popover_key = f"chat_popover_{chat['id']}_{counter}"
@@ -402,8 +409,9 @@ def render_sidebar_chats():
                             clear_cached_chats()
 
                             st.session_state["sidebar_update_key"] = counter + 1
-                            st.session_state["messages_data"] = []
-                            st.session_state["current_chat_id"] = None
+                            # Keep the open chat unless it is the one deleted
+                            if chat["id"] == st.session_state.get("current_chat_id"):
+                                start_new_chat()
                             st.rerun()
 
         else:
@@ -658,8 +666,7 @@ with st.sidebar:
         use_container_width=True,
         shortcut="Ctrl+Shift+O",
     ):
-        st.session_state["messages_data"] = []
-        st.session_state["current_chat_id"] = None
+        start_new_chat()
         st.rerun()
 
     st.caption("Your chats")
@@ -699,18 +706,49 @@ def right_align_user_avatar():
 right_align_user_avatar()
 
 
-def get_text_direction(text: str) -> str:
-    rtl_count = 0
-    ltr_count = 0
+def add_rtl_styles():
+    st.html("""
+        <style>
+            [class*="st-key-lp_rtl_"] [data-testid="stMarkdownContainer"] {
+                direction: rtl;
+                text-align: right;
+            }
+            [class*="st-key-lp_rtl_"] :is(p, li, h1, h2, h3, h4, h5, h6, th, td) {
+                text-align: start;
+            }
+            [class*="st-key-lp_rtl_"] li {
+                margin-left: 0;
+                margin-right: 1.2em;
+                padding-left: 0;
+                padding-right: 0.6em;
+            }
+            [class*="st-key-lp_rtl_"] blockquote {
+                border-left: none;
+                border-right: 3px solid rgba(128, 128, 128, 0.4);
+                padding-left: 0;
+                padding-right: 1em;
+            }
+            [class*="st-key-lp_rtl_"] :is(pre, code, .katex) {
+                direction: ltr;
+                unicode-bidi: isolate;
+            }
+            [data-testid="stChatInput"] textarea {
+                unicode-bidi: plaintext;
+                text-align: start;
+            }
+        </style>
+        """)
 
-    for char in text:
-        direction = unicodedata.bidirectional(char)
-        if direction in ("R", "AL"):
-            rtl_count += 1
-        elif direction == "L":
-            ltr_count += 1
 
-    return "rtl" if rtl_count > ltr_count else "ltr"
+add_rtl_styles()
+
+# Restarts on every script run, so container keys stay unique and stable
+_direction_keys = count()
+
+
+def direction_container(text: str):
+    """A container that lays out its content in the text's direction."""
+    return st.container(key=f"lp_{get_text_direction(text)}_{next(_direction_keys)}")
 
 
 def render_file_attachments(files_list: list[dict]):
@@ -735,11 +773,13 @@ def render_user_prompt(msg: str):
     direction = get_text_direction(msg)
     text_alignment = "right" if direction == "rtl" else "left"
     with st.chat_message("user"):
-        st.markdown(msg, text_alignment=text_alignment)
+        with direction_container(msg):
+            st.markdown(msg, text_alignment=text_alignment)
 
 
 def render_ai_response(response: str):
-    st.markdown(rf"{response}", anchors=False)
+    with direction_container(response):
+        st.markdown(rf"{response}", anchors=False)
 
 
 def render_messages(messages_data: list):
@@ -797,69 +837,8 @@ def scroll_to_bottom():
     )
 
 
-def normalize_arabic_digits(text: str) -> str:
-    arabic_digits = "٠١٢٣٤٥٦٧٨٩"
-    ascii_digits = "0123456789"
-    translation_table = str.maketrans(arabic_digits, ascii_digits)
-    return text.translate(translation_table)
-
-
-def normalize_text(text: str) -> str:
-    text = normalize_arabic_digits(text.lower())
-    text = re.sub(r"[أإآ]", "ا", text)
-    text = re.sub(r"ى", "ي", text)
-    return text
-
-
-def extract_requested_pages(query: str) -> list[int]:
-    if not query:
-        return []
-
-    norm_query = normalize_text(query)
-    found_pages = set()
-
-    PREFIX = r"(?:\b(?:pages?|pgs?\.?|صفحة|الصفحة|صفحات|الصفحات)\b|\b(?:p|pg|ص)\b\.?|(?:\b(?:p|pg|ص)\.?)(?=\d))"
-
-    range_pattern = (
-        r"(?:من\s+)?"
-        + PREFIX
-        + r"\s*[:\.-]*\s*(\d+)\s*(?:-|to|through|الي|حتي|وحتي)\s*(?:"
-        + PREFIX
-        + r"\s*[:\.-]*\s*)?(\d+)"
-    )
-    for match in re.finditer(range_pattern, norm_query):
-        start, end = int(match.group(1)), int(match.group(2))
-        if 1 <= start <= 1000 and 1 <= end <= 1000:
-            if start <= end and (end - start) <= 30:
-                found_pages.update(range(start, end + 1))
-            elif start > end and (start - end) <= 30:
-                found_pages.update(range(end, start + 1))
-
-    list_pattern = (
-        PREFIX
-        + r"\s*[:\.-]*\s*(\d+(?:\s*(?:[,،&]|and|و)\s*(?:"
-        + PREFIX
-        + r"\s*)?\d+)+)"
-    )
-    for match in re.finditer(list_pattern, norm_query):
-        numbers = re.findall(r"\d+", match.group(1))
-        for num in numbers:
-            val = int(num)
-            if 1 <= val <= 1000:
-                found_pages.add(val)
-
-    single_pattern = PREFIX + r"\s*[:\.-]*\s*(\d+)"
-    for match in re.finditer(single_pattern, norm_query):
-        val = int(match.group(1))
-        if 1 <= val <= 1000:
-            found_pages.add(val)
-
-    sorted_pages = sorted(list(found_pages))
-    return sorted_pages[:15]
-
-
 @st.fragment
-def render_filter_popover():
+def render_filter_popover(scope_label):
     with st.popover(
         "",
         icon="➕",
@@ -1004,14 +983,25 @@ def render_filter_popover():
                 [] if selected_lesson == "All" else [int(selected_lesson)]
             )
 
+    # Show what is being searched, without opening the popover
+    scope = [selected_grade_label, selected_subject]
+    if st.session_state.get("filter_category_code") == "assessments_book":
+        scope.append(selected_category_label)
+    if selected_unit != "All":
+        scope.append(f"Unit {selected_unit}")
+    if selected_lesson != "All":
+        scope.append(f"Lesson {selected_lesson}")
+    scope_label.caption(" · ".join(str(item) for item in scope if item))
+
     if st.session_state.pop("open_book_contents_dialog", False):
         book_contents()
 
 
 with st.bottom:
+    scope_label = st.empty()
     col1, col2 = st.columns([0.08, 0.92], vertical_alignment="center")
     with col1:
-        render_filter_popover()
+        render_filter_popover(scope_label)
 
     with col2:
         user_input = st.chat_input(
@@ -1077,28 +1067,20 @@ def get_filters(
             FieldCondition(key="subject", match=MatchAny(any=[subj_code]))
         )
 
-        target_publisher = None
-        if user and user.get("info", {}).get("preferred_book_publishers"):
-            target_publisher = user["info"]["preferred_book_publishers"].get(subj_code)
-        if not target_publisher:
-            target_publisher = DEFAULT_PUBLISHERS.get(subj_code)
+        target_publisher = get_target_publisher(grade_code, subj_code)
 
-        if target_publisher:
+        if strict_category and category_code == "assessments_book":
+            filter_conditions.append(
+                FieldCondition(key="book_publisher", match=MatchAny(any=["moe"]))
+            )
+        elif target_publisher:
             if category_code == "assessments_book":
-                if strict_category:
-                    filter_conditions.append(
-                        FieldCondition(
-                            key="book_publisher",
-                            match=MatchAny(any=["moe"]),
-                        )
+                filter_conditions.append(
+                    FieldCondition(
+                        key="book_publisher",
+                        match=MatchAny(any=list(set(["moe", target_publisher]))),
                     )
-                else:
-                    filter_conditions.append(
-                        FieldCondition(
-                            key="book_publisher",
-                            match=MatchAny(any=list(set(["moe", target_publisher]))),
-                        )
-                    )
+                )
             else:
                 filter_conditions.append(
                     FieldCondition(
@@ -1164,6 +1146,7 @@ def build_qpage_answers_filter(
     question_page_chunks: list[dict],
     grade_code: Optional[str],
     subj_code: Optional[str],
+    target_publisher: Optional[str] = None,
 ) -> Optional[Filter]:
     """
     Builds a Qdrant Filter restricted to `external_book` with `page_type == "explanation"`
@@ -1182,6 +1165,11 @@ def build_qpage_answers_filter(
     if subj_code:
         conditions.append(
             FieldCondition(key="subject", match=MatchAny(any=[subj_code]))
+        )
+
+    if target_publisher:
+        conditions.append(
+            FieldCondition(key="book_publisher", match=MatchAny(any=[target_publisher]))
         )
 
     conditions.append(FieldCondition(key="unit_num", match=MatchAny(any=page_units)))
@@ -1254,6 +1242,7 @@ def process_single_page(
             mentioned_page_chunks,
             grade_code=filter_grade_code,
             subj_code=subj_code,
+            target_publisher=target_publisher,
         )
 
         pages_answers_chunks = rag_service.search_questions_batch(
@@ -1265,7 +1254,7 @@ def process_single_page(
         related_chunks = rag_service.search(
             user_query,
             limit=6,
-            score_threshold=0.5,
+            score_threshold=RAG_SCORE_THRESHOLD,
             query_filter=get_filters(include_unit_lesson=False),
         )
 
@@ -1285,7 +1274,7 @@ def process_single_page(
         external_book_source_chunks = rag_service.search(
             user_query,
             limit=8,
-            score_threshold=0.5,
+            score_threshold=RAG_SCORE_THRESHOLD,
             query_filter=ext_filter,
         )
         return {
@@ -1299,7 +1288,7 @@ def process_single_page(
     related_chunks = rag_service.search(
         user_query,
         limit=8,
-        score_threshold=0.5,
+        score_threshold=RAG_SCORE_THRESHOLD,
         query_filter=get_filters(include_unit_lesson=False),
     )
     return {
@@ -1376,9 +1365,15 @@ if user_input:
         with st.spinner("Uploading files..."):
             files_metadata = rag_service.upload_and_register_files(uploaded_files)
 
+        uploaded_names = {info["file_name"] for info in files_metadata}
+        failed_names = [f.name for f in uploaded_files if f.name not in uploaded_names]
+        if failed_names:
+            st.warning(f"Could not read: {', '.join(failed_names)}")
+
     if user and not st.session_state.get("current_chat_id"):
         clear_cached_chats()
         st.session_state["current_chat_id"] = chat_service.create_chat()
+        st.session_state["chat_needs_title"] = True
 
     messages_data: list = st.session_state.get("messages_data", [])
 
@@ -1417,6 +1412,17 @@ if user_input:
             st.info("No thinking was used here.")
 
     try:
+        search_query = build_search_query(user_query, messages_data[:-1])
+
+        # Pages carried over belong to one grade, subject and category
+        current_scope = (
+            st.session_state.get("filter_grade"),
+            st.session_state.get("filter_subject"),
+            st.session_state.get("filter_category_code"),
+        )
+        if st.session_state.get("carried_over_scope") not in (None, current_scope):
+            reset_page_memory()
+
         current_requested_pages = extract_requested_pages(user_query)
         has_new_requested_pages = bool(current_requested_pages)
 
@@ -1424,6 +1430,7 @@ if user_input:
         if has_new_requested_pages:
             st.session_state["carried_over_pages"] = current_requested_pages
             st.session_state["carried_over_sources_payload"] = {}
+            st.session_state["carried_over_scope"] = current_scope
             st.session_state["page_memory_turns_left"] = 3
 
         requested_pages = st.session_state.get("carried_over_pages", [])
@@ -1448,11 +1455,7 @@ if user_input:
             else None
         )
 
-        target_publisher = None
-        if subj_code and user and user.get("info", {}).get("preferred_book_publishers"):
-            target_publisher = user["info"]["preferred_book_publishers"].get(subj_code)
-        if not target_publisher and subj_code:
-            target_publisher = DEFAULT_PUBLISHERS.get(subj_code)
+        target_publisher = get_target_publisher(filter_grade_code, subj_code)
 
         manual_units = st.session_state.get("filter_unit") or []
         manual_lessons = st.session_state.get("filter_lesson") or []
@@ -1462,7 +1465,7 @@ if user_input:
             if has_new_requested_pages:
                 sources_payload = collect_pages_payload(
                     page_nums=current_requested_pages,
-                    user_query=user_query,
+                    user_query=search_query,
                     filter_grade_code=filter_grade_code,
                     subj_code=subj_code,
                     target_publisher=target_publisher,
@@ -1472,9 +1475,9 @@ if user_input:
                 # Follow-up turn within carry-over window, refresh related chunks with current query
                 carried_mode = prev_payload.get("page_mode", "explanation")
                 refreshed_related = rag_service.search(
-                    user_query,
+                    search_query,
                     limit=6,
-                    score_threshold=0.5,
+                    score_threshold=RAG_SCORE_THRESHOLD,
                     query_filter=get_filters(include_unit_lesson=False),
                 )
                 sources_payload = {
@@ -1489,9 +1492,9 @@ if user_input:
                 lesson_num_override=manual_lessons if manual_lessons else None,
             )
             related_chunks = rag_service.search(
-                user_query,
+                search_query,
                 limit=10,
-                score_threshold=0.5,
+                score_threshold=RAG_SCORE_THRESHOLD,
                 query_filter=search_filters,
             )
             sources_payload = {
@@ -1539,9 +1542,10 @@ if user_input:
         else:
             dynamic_models = GEMINI_LITE_FIRST
 
-        is_first_prompt = len(chat_history) == 0
+        # Signed-in chats stay in "title mode" until a title is saved
+        needs_title = bool(user) and st.session_state.get("chat_needs_title", False)
 
-        if is_first_prompt:
+        if needs_title:
             json_response = rag_service.generate_response(
                 user_query,
                 sources_payload,
@@ -1580,6 +1584,7 @@ if user_input:
                     user_files=files_metadata if files_metadata else None,
                     thoughts="".join(accumulated_thoughts),
                 )
+                st.session_state["chat_needs_title"] = False
 
                 clear_cached_chats()
                 st.session_state["sidebar_update_key"] += 1
@@ -1609,7 +1614,9 @@ if user_input:
                     yield chunk
 
             with stream_container:
-                st.write_stream(stream_and_collect())
+                # The answer follows the student's language, so start with that
+                with direction_container(user_query):
+                    st.write_stream(stream_and_collect())
 
             status_box.update(label="Done", state="complete", expanded=None)
 
@@ -1617,7 +1624,8 @@ if user_input:
             sanitized_response = rag_service.sanitize_latex(raw_accumulated)
             sanitized_response = sanitized_response.replace("\n", "  \n")
 
-            stream_container.markdown(sanitized_response)
+            with stream_container:
+                render_ai_response(sanitized_response)
 
             assistant_msg_dict = {
                 "role": "assistant",
@@ -1651,6 +1659,9 @@ if user_input:
             }
         )
         st.error(user_msg)
+        # Don't let a rejected attachment break every later message
+        if getattr(e, "bad_request", False):
+            user_msg_dict["files"] = None
         import traceback
 
         print(traceback.format_exc())

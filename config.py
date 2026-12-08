@@ -175,6 +175,10 @@ GEMINI_LITE_FIRST = [
 
 EMBEDDING_VECTOR_SIZE = 384
 
+# Minimum similarity for a chunk to count as relevant. E5 scores sit roughly
+# between 0.7 and 1.0, so check the "[Search] scores" log lines when tuning.
+RAG_SCORE_THRESHOLD = 0.75
+
 # ==========================================
 # BOOKS LIBRARY CONFIG
 # ==========================================
