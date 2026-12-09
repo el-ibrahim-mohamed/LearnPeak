@@ -57,9 +57,12 @@ st.space(20)
 # Centered Hero Button
 _, col2, _ = st.columns([0.1, 0.8, 0.1])
 with col2:
-    if st.button(
+    hero_slot = st.empty()
+    if hero_slot.button(
         "🚀 Start with Ask Your Book", use_container_width=True, type="primary"
     ):
+        # Remove it first, so a stale copy doesn't linger while the next page loads
+        hero_slot.empty()
         st.switch_page("pages/features/chat_menu.py")
 
 "---"

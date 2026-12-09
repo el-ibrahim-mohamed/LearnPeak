@@ -28,6 +28,7 @@ class ChatService:
         ai_response: str,
         user_files: Optional[List[Dict]] = None,
         thoughts: Optional[str] = None,
+        error: Optional[Dict] = None,
     ):
         """Save user prompt (with optional files metadata) and AI response to chat"""
 
@@ -49,6 +50,9 @@ class ChatService:
 
         if thoughts and thoughts.strip():
             assistant_msg["thoughts"] = thoughts.strip()
+
+        if error:
+            assistant_msg["error"] = error
 
         self.root_ref.child(
             f"users/{self.user_uid}/history/chats/{chat_id}/messages/"
@@ -103,7 +107,7 @@ class ChatService:
         title: str,
         user_files: Optional[List[Dict]] = None,
         thoughts: Optional[str] = None,
-    ): 
+    ):
         """Save user message and title on the first prompt in one request to save time"""
 
         user_msg = {
@@ -125,11 +129,13 @@ class ChatService:
         if thoughts and thoughts.strip():
             assistant_msg["thoughts"] = thoughts.strip()
 
-        self.root_ref.child(f"users/{self.user_uid}/history/chats/{chat_id}/").update({
-            f"messages/{str(uuid.uuid4())}": user_msg,
-            f"messages/{str(uuid.uuid4())}": assistant_msg,
-            "title": title,
-        })
+        self.root_ref.child(f"users/{self.user_uid}/history/chats/{chat_id}/").update(
+            {
+                f"messages/{str(uuid.uuid4())}": user_msg,
+                f"messages/{str(uuid.uuid4())}": assistant_msg,
+                "title": title,
+            }
+        )
 
     def delete_chat(self, chat_id: str):
         """Delete a chat"""

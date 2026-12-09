@@ -34,8 +34,10 @@ def start_new_chat() -> None:
 def open_chat(chat_id: str, messages: list) -> None:
     st.session_state["current_chat_id"] = chat_id
     st.session_state["messages_data"] = messages
-    # An empty saved chat (its first request failed) still needs a title.
-    st.session_state["chat_needs_title"] = not messages
+    # A chat with no successful answer yet still needs a title.
+    st.session_state["chat_needs_title"] = not any(
+        m.get("role") == "assistant" and not m.get("error") for m in messages
+    )
     st.session_state["scroll_to_bottom"] = True
     reset_page_memory()
 

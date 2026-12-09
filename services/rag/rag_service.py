@@ -113,7 +113,7 @@ class RagService:
         results = response.points
         print(f"[Search] scores: {[round(res.score, 3) for res in results]}")
 
-        return [res.payload for res in results] if results else []
+        return [{**res.payload, "score": res.score} for res in results]
 
     def search_questions_batch(
         self,
@@ -153,8 +153,10 @@ class RagService:
             for pt in points:
                 payload = getattr(pt, "payload", None)
                 if payload:
-                    combined.append(payload)
+                    combined.append({**payload, "score": getattr(pt, "score", 0)})
 
+        # Best first, so a chunk matched by several questions keeps its top score
+        combined.sort(key=lambda c: c["score"], reverse=True)
         return self.deduplicate_chunks(combined)
 
     def scroll(self, scroll_filter: Filter):
@@ -183,7 +185,10 @@ class RagService:
 
     def format_search_results(self, chunks_payloads: list[dict]) -> str:
         """
-        Formats chunks into structured textbook text in textbook order.
+        Formats chunks into structured textbook text, most relevant page first.
+        A page ranks by its best chunk score and its chunks stay together in
+        reading order. Equal scores (or none, as in fetched pages) fall back to
+        textbook order.
         """
         if not chunks_payloads:
             return "None retrieved."
@@ -191,6 +196,13 @@ class RagService:
         chunks = list(chunks_payloads)
 
         def format_num_list(val):
+            # Some values may be stored as text, e.g. "[1, 2]"
+            if isinstance(val, str) and val.strip().startswith("["):
+                try:
+                    val = json.loads(val)
+                except ValueError:
+                    pass
+
             if isinstance(val, (list, tuple)):
                 items = [str(x) for x in val]
                 if not items:
@@ -203,24 +215,26 @@ class RagService:
                     return ", ".join(items[:-1]) + f", and {items[-1]}"
             return str(val) if val is not None else "N/A"
 
-        def get_sortable_lesson(lesson_val):
-            if isinstance(lesson_val, (list, tuple)):
-                return min(lesson_val) if lesson_val else 0
-            return lesson_val if lesson_val is not None else 0
-
-        def get_sortable_unit(unit_val):
-            if isinstance(unit_val, (list, tuple)):
-                return min(unit_val) if unit_val else 0
-            return unit_val if unit_val is not None else 0
-
-        chunks.sort(
-            key=lambda chunk: (
+        def page_key(chunk):
+            return (
                 str(chunk.get("grade", "")),
                 str(chunk.get("subject", "")),
                 chunk.get("page_num") or 0,
+                str(chunk.get("book_publisher", "")),
+                str(chunk.get("unit_num")),
+                str(chunk.get("lesson_num")),
+            )
+
+        page_scores: dict = {}
+        for chunk in chunks:
+            key = page_key(chunk)
+            page_scores[key] = max(page_scores.get(key, 0), chunk.get("score") or 0)
+
+        chunks.sort(
+            key=lambda chunk: (
+                -page_scores[page_key(chunk)],
+                page_key(chunk),
                 chunk.get("chunk_order") or 0,
-                get_sortable_unit(chunk.get("unit_num")),
-                get_sortable_lesson(chunk.get("lesson_num")),
             )
         )
 
@@ -260,12 +274,17 @@ class RagService:
                 unit_str = format_num_list(chunk.get("unit_num"))
                 lesson_str = format_num_list(chunk.get("lesson_num"))
 
+                unit_label = "Units" if "&" in unit_str or "," in unit_str else "Unit"
+                lesson_label = (
+                    "Lessons" if "&" in lesson_str or "," in lesson_str else "Lesson"
+                )
+
                 section_text += (
                     f'=== Grade: {chunk.get("grade", "N/A")} | '
                     f"Subject: {subject_display} | "
                     f"Publisher: {publisher_display} | "
-                    f"Unit {unit_str} | "
-                    f"Lesson {lesson_str} | "
+                    f"{unit_label} {unit_str} | "
+                    f"{lesson_label} {lesson_str} | "
                     f'Page {chunk.get("page_num", "N/A")} ===\n\n'
                 )
 
@@ -920,16 +939,17 @@ Citation Rules:
    - **Assessments Book:** Every assessment/question page referenced or used.
    - **Main Book:** Every main-book explanation page used to derive or support the answer.
 6. Keep the citation block concise, accurate, and easy to scan.
+7. Write unit and lesson numbers as plain readable text, as the headers do (e.g. `Units 1 & 2`, `Lessons 1, 2, and 3`), never inside square brackets. Leave the lesson out when its header says N/A.
 
 Required Citations Format (Normal / Main Book):
 ### Sources
-- **Book:** [Grade] - [Subject Display] ([Publisher Display])
-- **References:** Unit [X], Lesson [Y] — Pages [list every page used]
+- **Book:** <Grade> - <Subject> (<Publisher>)
+- **References:** Unit <number>, Lesson <number> — Pages <every page used>
 
 Required Citations Format (Assessments Book):
 ### Sources
-- **Assessments Book (MOE):** Unit [X], Lesson [Y] — Page(s) [every AB question page used]
-- **Main Book ([Publisher]):** Unit [X], Lesson [Y] — Page(s) [every main book page used]
+- **Assessments Book (MOE):** Unit <number>, Lesson <number> — Page(s) <every AB question page used>
+- **Main Book (<Publisher>):** Unit <number>, Lesson <number> — Page(s) <every main book page used>
 
 ==================================================
 ## MARKDOWN OUTPUT FORMAT

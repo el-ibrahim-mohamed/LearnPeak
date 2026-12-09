@@ -796,11 +796,20 @@ def render_messages(messages_data: list):
         if msg["role"] == "assistant":
             thoughts = (msg.get("thoughts") or "").strip()
 
-            with st.status("Done", state="complete"):
+            failed = bool(msg.get("error") or msg.get("is_error"))
+
+            with st.status(
+                "Could not complete response" if failed else "Done",
+                state="error" if failed else "complete",
+            ):
                 if thoughts:
                     st.markdown(thoughts)
-                else:
+                elif not failed:
                     st.info("No thinking was used here.")
+
+            # A failed answer may still have text that arrived before the error
+            if msg.get("content"):
+                render_ai_response(msg["content"])
 
             err_info = msg.get("error")
             if err_info:
@@ -812,8 +821,6 @@ def render_messages(messages_data: list):
                 st.error(err_text)
             elif msg.get("is_error"):
                 st.error(ERROR_MESSAGE)
-            elif msg.get("content"):
-                render_ai_response(msg["content"])
 
             st.space(15)
 
@@ -1399,6 +1406,7 @@ if user_input:
         thought_ph = status_box.empty()
 
     accumulated_thoughts: list[str] = []
+    accumulated_chunks: list[str] = []
 
     def on_model_status(message: str):
         status_box.update(label=message, state="running")
@@ -1559,11 +1567,11 @@ if user_input:
                 on_thought=on_thought,
             )
 
-            status_box.update(label="Done", state="complete", expanded=None)
-
             full_response: str = rf"{json_response['response']}"
             sanitized_response = rag_service.sanitize_latex(full_response)
             sanitized_response = sanitized_response.replace("\n", "  \n")
+
+            status_box.update(label="Done", state="complete", expanded=None)
             render_ai_response(sanitized_response)
 
             assistant_msg_dict = {
@@ -1595,7 +1603,6 @@ if user_input:
 
         else:
             stream_container = st.empty()
-            accumulated_chunks = []
 
             def stream_and_collect():
                 for chunk in rag_service.generate_response_stream(
@@ -1618,9 +1625,12 @@ if user_input:
                 with direction_container(user_query):
                     st.write_stream(stream_and_collect())
 
+            raw_accumulated = rf"{''.join(accumulated_chunks)}"
+            if not raw_accumulated.strip():
+                raise RuntimeError("The model returned an empty response")
+
             status_box.update(label="Done", state="complete", expanded=None)
 
-            raw_accumulated = rf"{''.join(accumulated_chunks)}"
             sanitized_response = rag_service.sanitize_latex(raw_accumulated)
             sanitized_response = sanitized_response.replace("\n", "  \n")
 
@@ -1649,22 +1659,55 @@ if user_input:
             f.write(sanitized_response)
 
     except Exception as e:
-        user_msg = getattr(e, "user_message", None) or ERROR_MESSAGE
-        status_box.update(label="Could not complete response", state="error")
-        messages_data.append(
-            {
-                "role": "assistant",
-                "content": "",
-                "error": {"message": user_msg},
-            }
-        )
-        st.error(user_msg)
-        # Don't let a rejected attachment break every later message
-        if getattr(e, "bad_request", False):
-            user_msg_dict["files"] = None
         import traceback
 
         print(traceback.format_exc())
+
+        if messages_data[-1] is not user_msg_dict:
+            # The answer was generated; a later step (such as saving) failed
+            st.warning(
+                "Your answer is ready, but it may not have been saved to your chat history."
+            )
+        else:
+            error = {"message": getattr(e, "user_message", None) or ERROR_MESSAGE}
+            partial_response = rag_service.sanitize_latex(
+                "".join(accumulated_chunks)
+            ).replace("\n", "  \n")
+            thoughts = "".join(accumulated_thoughts)
+
+            status_box.update(label="Could not complete response", state="error")
+            messages_data.append(
+                {
+                    "role": "assistant",
+                    "content": partial_response,
+                    "thoughts": thoughts,
+                    "error": error,
+                }
+            )
+            st.error(error["message"])
+
+            # Don't let a rejected attachment break every later message
+            if getattr(e, "bad_request", False):
+                user_msg_dict["files"] = None
+
+            if user and st.session_state.get("current_chat_id"):
+                try:
+                    chat_service.save_message(
+                        chat_id=st.session_state["current_chat_id"],
+                        user_prompt=user_query,
+                        user_timestamp=user_timestamp,
+                        ai_response=partial_response,
+                        user_files=user_msg_dict.get("files"),
+                        thoughts=thoughts,
+                        error=error,
+                    )
+                    if is_creating_new_chat:
+                        clear_cached_chats()
+                        st.session_state["sidebar_update_key"] += 1
+                        with chat_history_placeholder.container():
+                            render_sidebar_chats()
+                except Exception:
+                    print(traceback.format_exc())
 
     st.session_state["messages_data"] = messages_data
 
