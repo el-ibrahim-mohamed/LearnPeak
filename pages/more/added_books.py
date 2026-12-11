@@ -2,10 +2,11 @@ import streamlit as st
 from datetime import datetime
 import pandas as pd
 from config import *
+from services.i18n import t
 from services.rag.qdrant_service import QdrantService
 
 st.set_page_config(
-    page_title="Added Books - LearnPeak",
+    page_title=t("added_books.page_title"),
     page_icon="📚",
     layout="centered",
 )
@@ -69,56 +70,80 @@ def fetch_added_books():
 
 
 # Header
-st.title("📚 Added Books Library")
-st.caption(
-    "Explore all curriculum textbooks currently indexed and available in LearnPeak."
-)
+st.title(t("added_books.title"))
+st.caption(t("added_books.caption"))
 
 # Fetch books
-with st.spinner("Fetching indexed books library..."):
+with st.spinner(t("added_books.spinner")):
     books_df = fetch_added_books()
 
 # Action Row (Search / Refresher)
 col_search, col_ref = st.columns([4, 1])
 with col_ref:
     if st.button(
-        "🔄 Refresh", use_container_width=True, help="Force refresh book list"
+        t("added_books.refresh"),
+        use_container_width=True,
+        help=t("added_books.refresh_help"),
     ):
         st.cache_data.clear()
         st.rerun()
 
 # Filtering Section
 if not books_df.empty:
+    all_grades = t("added_books.all_grades")
+    all_subjects = t("added_books.all_subjects")
     col1, col2 = st.columns(2)
     with col1:
-        grade_options = ["All Grades"] + sorted(list(books_df["Grade"].unique()))
-        selected_grade = st.selectbox("Filter by Grade", grade_options)
+        grade_options = [all_grades] + sorted(list(books_df["Grade"].unique()))
+        selected_grade = st.selectbox(t("added_books.filter_by_grade"), grade_options)
     with col2:
-        subject_options = ["All Subjects"] + sorted(list(books_df["Subject"].unique()))
-        selected_subject = st.selectbox("Filter by Subject", subject_options)
+        subject_options = [all_subjects] + sorted(list(books_df["Subject"].unique()))
+        selected_subject = st.selectbox(
+            t("added_books.filter_by_subject"), subject_options
+        )
 
     # Apply filters
     filtered_df = books_df.copy()
-    if selected_grade != "All Grades":
+    if selected_grade != all_grades:
         filtered_df = filtered_df[filtered_df["Grade"] == selected_grade]
-    if selected_subject != "All Subjects":
+    if selected_subject != all_subjects:
         filtered_df = filtered_df[filtered_df["Subject"] == selected_subject]
 
     # Metrics
     m1, m2, m3 = st.columns(3)
-    m1.metric("Indexed Books", len(filtered_df))
-    m2.metric("Grades Covered", filtered_df["Grade"].nunique())
-    m3.metric("Subjects Covered", filtered_df["Subject"].nunique())
+    m1.metric(t("added_books.metrics.indexed_books"), len(filtered_df))
+    m2.metric(t("added_books.metrics.grades_covered"), filtered_df["Grade"].nunique())
+    m3.metric(
+        t("added_books.metrics.subjects_covered"), filtered_df["Subject"].nunique()
+    )
 
-    # Table Display
-    st.markdown("### 📋 Available Textbooks")
+    # Table Display. "Unknown" / "Main" are internal sentinels from
+    # fetch_added_books() (which is cached, so it must not call t());
+    # translate them and the column headers only for display here.
+    st.markdown(t("added_books.table_title"))
+    display_df = filtered_df[["Grade", "Subject", "Publisher", "Category"]].copy()
+    for column in ("Grade", "Subject", "Publisher"):
+        display_df[column] = display_df[column].replace(
+            "Unknown", t("added_books.unknown")
+        )
+    display_df["Category"] = display_df["Category"].replace(
+        "Main", t("added_books.main_category")
+    )
+    display_df = display_df.rename(
+        columns={
+            "Grade": t("added_books.columns.grade"),
+            "Subject": t("added_books.columns.subject"),
+            "Publisher": t("added_books.columns.publisher"),
+            "Category": t("added_books.columns.category"),
+        }
+    )
     st.dataframe(
-        filtered_df[["Grade", "Subject", "Publisher", "Category"]],
+        display_df,
         use_container_width=True,
         hide_index=True,
     )
 else:
-    st.info("No textbooks have been indexed in the database yet.")
+    st.info(t("added_books.empty"))
 
 st.divider()
 
@@ -127,10 +152,8 @@ st.divider()
 # =========================================================
 
 # Place HTML anchor tag right before the header
-st.subheader("📚 Can't find your exact textbook?")
-st.write(
-    "Request a new book to be processed and added to LearnPeak. We will review and index it into the platform ASAP."
-)
+st.subheader(t("added_books.request.title"))
+st.write(t("added_books.request.body"))
 
 
 @st.fragment
@@ -139,7 +162,9 @@ def request_book_form():
         # Row 1: Grade and Subject
         col1, col2 = st.columns(2)
         with col1:
-            req_grade = st.selectbox("Grade", list(GRADES.keys()), key="req_grade")
+            req_grade = st.selectbox(
+                t("added_books.request.grade"), list(GRADES.keys()), key="req_grade"
+            )
         with col2:
             # Dynamically filter subjects based on grade if available
             selected_grade_code = GRADES.get(req_grade)
@@ -149,7 +174,9 @@ def request_book_form():
                 else SUBJECTS
             )
             req_subject = st.selectbox(
-                "Subject", list(available_subjects.keys()), key="req_subj"
+                t("added_books.request.subject"),
+                list(available_subjects.keys()),
+                key="req_subj",
             )
 
         # Row 2: Category and Publisher (Slicing based on Category)
@@ -171,7 +198,7 @@ def request_book_form():
             #     req_category = CATEGORIES[req_category_label]
 
             req_category_label = st.selectbox(
-                "Book Category",
+                t("added_books.request.category"),
                 list(CATEGORIES.keys()),
                 key="req_general_cat",
             )
@@ -187,20 +214,20 @@ def request_book_form():
                 book_publishers = book_publishers[1:]
 
             req_publisher = st.selectbox(
-                "Book Publisher",
+                t("added_books.request.publisher"),
                 book_publishers,
                 key="req_publisher_select",
             )
 
         # Row 3: Notes (Alone)
         req_notes = st.text_input(
-            "Notes (Optional)",
-            placeholder="Attach any notes...",
+            t("added_books.request.notes"),
+            placeholder=t("added_books.request.notes_placeholder"),
             key="req_notes_input",
         )
 
         submit_req = st.button(
-            "📩 Send Book Request", type="primary", use_container_width=True
+            t("added_books.request.send"), type="primary", use_container_width=True
         )
 
         if submit_req:
@@ -220,11 +247,9 @@ def request_book_form():
             try:
                 root_ref = st.session_state["root_ref"]
                 root_ref.child("support/book_additions").push(request_data)
-                st.success(
-                    "🎉 Thank you! Your book request has been submitted successfully."
-                )
+                st.success(t("added_books.request.success"))
             except Exception as e:
-                st.error(f"Failed to send request: {str(e)}")
+                st.error(t("added_books.request.error", error=str(e)))
 
 
 request_book_form()

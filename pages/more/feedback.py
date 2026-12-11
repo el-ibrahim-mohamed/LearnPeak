@@ -1,26 +1,44 @@
 import streamlit as st
-import streamlit.components.v1 as components
+from services.i18n import t, get_lang, is_rtl
 
-# Short link for opening in a new browser tab
-DIRECT_FORM_URL = "https://forms.gle/CfEb726jby58a9Wf7"
+# Form links per language (data, not UI text). Arabic falls back to the
+# current form until an Arabic version of the Google Form exists.
+FEEDBACK_FORMS = {
+    "en": {
+        # Short link for opening in a new browser tab
+        "direct": "https://forms.gle/CfEb726jby58a9Wf7",
+        # ?embedded=true version for the iframe
+        "embed": "https://docs.google.com/forms/d/e/1FAIpQLScu_qrbrBWB9mu6zW68_rh4PdRBFtYPuo78dY_5rVZhAEGPkg/viewform?embedded=true",
+    },
+    # "ar": {"direct": "...", "embed": "..."},  # TODO: Arabic form
+}
 
-# Replace ?usp=header with ?embedded=true for the iframe
-EMBED_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScu_qrbrBWB9mu6zW68_rh4PdRBFtYPuo78dY_5rVZhAEGPkg/viewform?embedded=true"
+
+def get_feedback_form() -> dict:
+    return FEEDBACK_FORMS.get(get_lang(), FEEDBACK_FORMS["en"])
+
 
 def render_feedback_page():
-    st.title("Help Shape LearnPeak")
-    st.caption(
-        "Got 2 minutes? Share your thoughts on the tools you've tried—your feedback goes straight into upcoming updates."
-    )
+    form = get_feedback_form()
+
+    st.title(t("feedback.title"))
+    st.caption(t("feedback.intro"))
 
     # 3 Compact Focus Cards
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.info("**Bug Reports**\n\nSpotted an error or broken layout? Let us know so we can fix it fast.")
+        st.info(t("feedback.cards.bugs"))
     with col2:
-        st.info("**AI & Quiz Quality**\n\nTell us how well Ask Your Book, Quiz Generation, and AR worked for you.")
+        st.info(
+            t(
+                "feedback.cards.ai_quality",
+                ask_book=t("features.ask_your_book"),
+                quiz_gen=t("features.quiz_generation"),
+                learn_ar=t("features.learn_with_ar"),
+            )
+        )
     with col3:
-        st.info("**Feature Ideas**\n\nMissing a subject or tool? Suggest what you want built next.")
+        st.info(t("feedback.cards.ideas"))
 
     st.divider()
 
@@ -28,19 +46,20 @@ def render_feedback_page():
     cta_col, note_col = st.columns([1, 2], vertical_alignment="center")
     with cta_col:
         st.link_button(
-            "Open Form in New Tab",
-            url=DIRECT_FORM_URL,
+            t("feedback.open_form"),
+            url=form["direct"],
             type="primary",
-            icon=":material/arrow_outward:",
+            # Directional icons are mirrored in RTL (arrow points up-left)
+            icon=":material/north_west:" if is_rtl() else ":material/arrow_outward:",
             icon_position="right",
             use_container_width=True,
         )
     with note_col:
-        st.caption("Prefer filling it out right here? Complete the form directly below without leaving LearnPeak.")
+        st.caption(t("feedback.inline_note"))
 
     # Embedded Google Form inside the page
     st.iframe(
-        src=EMBED_FORM_URL,
+        src=form["embed"],
         height=850,
     )
 

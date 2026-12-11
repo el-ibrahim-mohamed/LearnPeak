@@ -1,0 +1,172 @@
+{
+  "features": {
+    "ask_your_book": "Ask Your Book",
+    "quiz_generation": "Quiz Generation",
+    "learn_with_ar": "Learn with AR",
+    "study_strategies": "Study Strategies"
+  },
+  "feedback": {
+    "title": "Help Shape LearnPeak",
+    "intro": "Got 2 minutes? Share your thoughts on the tools you've tried—your feedback goes straight into upcoming updates.",
+    "cards": {
+      "bugs": "**Bug Reports**\n\nSpotted an error or broken layout? Let us know so we can fix it fast.",
+      "ai_quality": "**AI & Quiz Quality**\n\nTell us how well {ask_book}, {quiz_gen}, and {learn_ar} worked for you.",
+      "ideas": "**Feature Ideas**\n\nMissing a subject or tool? Suggest what you want built next."
+    },
+    "open_form": "Open Form in New Tab",
+    "inline_note": "Prefer filling it out right here? Complete the form directly below without leaving LearnPeak."
+  },
+  "about": {
+    "page_title": "About LearnPeak",
+    "title": "⛰️ About :red[Learn]:blue[Peak]",
+    "intro": "### LearnPeak — AI Tools Built for Your Curriculum\n\n**LearnPeak** is an AI-powered educational platform designed to make studying smarter, more interactive, and more personalized.\n\nInstead of giving students generic AI tools, LearnPeak focuses on **their actual school curriculum and textbooks**.",
+    "why": {
+      "title": "🎯 Why LearnPeak?",
+      "body": "Studying is not just about spending more time with a book.\n\nIt is about using the right tools and strategies to understand, remember, and apply what you learn.\n\nLearnPeak brings AI-powered learning tools together in one place, while keeping the student's **curriculum at the center of the experience**."
+    },
+    "features": {
+      "title": "🚀 What You Can Do",
+      "ask_book": "Ask questions about your textbooks and get answers grounded in the content you're studying.",
+      "learn_ar": "Explore interactive 3D models and AR learning experiences for a more visual way to understand concepts.",
+      "quiz_generation": "Generate quizzes from your textbook, specific units or lessons, and additional external sources.",
+      "study_strategies": "Learn and apply science-backed learning strategies to learn and retain information more effectively."
+    },
+    "approach": {
+      "title": "🧠 Our Approach",
+      "body": "LearnPeak is built around a simple idea:\n\n> **AI should adapt to the way students learn — not the other way around.**\n\nOur goal is to combine AI with effective learning strategies to help students understand concepts deeply, practice what they know, and retain information for longer.\n\nThe platform is continuously evolving as we add new learning tools, improve existing ones, and expand curriculum coverage."
+    },
+    "founder": {
+      "role": "Founder & Developer",
+      "description": "I am the founder and developer of LearnPeak, building AI-powered educational tools designed around the student's actual curriculum. My goal is to make learning more personalized, interactive, and effective.",
+      "built_by": "Built by"
+    },
+    "vision": {
+      "title": "🌟 Our Vision",
+      "body": "We want to make high-quality, personalized learning tools accessible to students — tools that understand **what they are studying**, not just what they are asking.\n\n**Learn smarter. Learn your way. Reach your peak.**"
+    },
+    "links": {
+      "title": "🔗 Links & Resources",
+      "body": "- 🌐 **[LearnPeak Application](https://learnpeak.streamlit.app/)**  \n  Access and use the LearnPeak platform.\n\n- 💻 **[LearnPeak GitHub Repository](https://github.com/el-ibrahim-mohamed/LearnPeak)**  \n  View the source code and project information.\n\n- 📧 **[Official Email](mailto:learnpeak.eg@gmail.com)**  \n  Contact the LearnPeak team."
+    },
+    "footer": "<div style=\"text-align: center;\"><b>Built with 💙 for students by a student.</b></div>"
+  },
+  "added_books": {
+    "page_title": "Added Books - LearnPeak",
+    "title": "📚 Added Books Library",
+    "caption": "Explore all curriculum textbooks currently indexed and available in LearnPeak.",
+    "spinner": "Fetching indexed books library...",
+    "refresh": "🔄 Refresh",
+    "refresh_help": "Force refresh book list",
+    "filter_by_grade": "Filter by Grade",
+    "all_grades": "All Grades",
+    "filter_by_subject": "Filter by Subject",
+    "all_subjects": "All Subjects",
+    "metrics": {
+      "indexed_books": "Indexed Books",
+      "grades_covered": "Grades Covered",
+      "subjects_covered": "Subjects Covered"
+    },
+    "table_title": "### 📋 Available Textbooks",
+    "empty": "No textbooks have been indexed in the database yet.",
+    "columns": {
+      "grade": "Grade",
+      "subject": "Subject",
+      "publisher": "Publisher",
+      "category": "Category"
+    },
+    "unknown": "Unknown",
+    "main_category": "Main",
+    "request": {
+      "title": "📚 Can't find your exact textbook?",
+      "body": "Request a new book to be processed and added to LearnPeak. We will review and index it into the platform ASAP.",
+      "grade": "Grade",
+      "subject": "Subject",
+      "category": "Book Category",
+      "publisher": "Book Publisher",
+      "notes": "Notes (Optional)",
+      "notes_placeholder": "Attach any notes...",
+      "send": "📩 Send Book Request",
+      "success": "🎉 Thank you! Your book request has been submitted successfully.",
+      "error": "Failed to send request: {error}"
+    }
+  },
+  "study_strategies": {
+    "page_title": "Study Strategies - LearnPeak",
+    "title": "🎓 Learn: Core Study Strategies",
+    "caption": "Master smart study habits to learn faster, remember more, and save time.",
+    "how_it_works": "### 💡 How It Works",
+    "how_to_do_it": "### 🛠️ How To Do It",
+    "basics": {
+      "title": "⚡ The Basics of Studying",
+      "intro": "Before diving into complex techniques, lock in these fundamental habits.",
+      "rest_focus": {
+        "title": "### 💤 Rest and Focus",
+        "exhausted": {
+          "title": "Never Study Exhausted",
+          "body": "Sleep is when your brain saves what you learned. Studying when you're super tired means you'll forget almost everything."
+        },
+        "posture": {
+          "title": "Sit Up Straight",
+          "body": "Sit up straight at a desk or table. Avoid studying lying down in your bed—your brain thinks it's time to sleep!"
+        }
+      },
+      "environment": {
+        "title": "### 🧭 Environment & Setup",
+        "phone": {
+          "title": "Zero Phone Distractions",
+          "body": "Put your phone in another room or give it to a parent while you study. Notifications kill your focus."
+        },
+        "read_aloud": {
+          "title": "Read Out Loud",
+          "body": "Saying your notes out loud keeps your brain awake and stops your mind from wandering away."
+        }
+      }
+    },
+    "spaced_repetition": {
+      "title": "⏳ Strategy 1: Spaced Repetition",
+      "intro": "- Reviewing information at increasing intervals over days or weeks to lock it into long-term memory.",
+      "cramming": {
+        "title": "Why Cramming Fails",
+        "body": "Have you ever memorized a lesson so well, but completely forgot everything a few days later? \nCramming only puts information into your temporary memory, so your brain throws it away quickly."
+      },
+      "forgetting_curve": {
+        "title": "The Forgetting Curve",
+        "body": "Our brains naturally forget things over time. But every time you review a topic just as you're starting to forget it, your brain makes that memory stronger and harder to lose!"
+      },
+      "schedule": {
+        "title": "The Review Schedule",
+        "body": "After finishing a lesson, don't just close the book. Review it again 1 day later, then 3 days later, and then 1 week later. \nTougher subjects need more frequent reviews, while easier ones need fewer."
+      }
+    },
+    "active_recall": {
+      "title": "🧠 Strategy 2: Active Recall",
+      "intro": "- Forcing your brain to dig up answers from memory instead of just rereading pages.",
+      "rereading_trap": {
+        "title": "The Rereading Trap",
+        "body": "Rereading and highlighting your notes over and over makes you *feel* like you know it, but it tricks your brain. When test day comes, the information won't pop up."
+      },
+      "testing_power": {
+        "title": "The Power of Testing Yourself",
+        "body": "Real learning happens when you make your brain work hard to pull up answers from scratch. That mental struggle is what builds permanent memory."
+      },
+      "methods": {
+        "flashcards": {
+          "title": "🗂️ Flashcards",
+          "body": "Look at a question prompt and say the answer out loud *before* you flip the card over."
+        },
+        "make_quiz": {
+          "title": "❓ Make Your Own Quiz",
+          "body": "Turn your lesson headers into custom questions, wait a day, and try answering them."
+        },
+        "blank_page": {
+          "title": "📄 The Blank Page",
+          "body": "Close your book, grab a clean sheet of paper, and write down everything you remember about the lesson."
+        },
+        "teach_someone": {
+          "title": "🗣️ Teach Someone Else",
+          "body": "Try explaining the core idea out loud in your own simple words, as if teaching a younger sibling."
+        }
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 import uuid, time, re
 from services.account.auth import Login
 from config import PAGES_MAPPING
+from services.i18n import init_language, apply_direction
 
 # --- Configuration ---
 st.set_page_config(
@@ -213,6 +214,10 @@ def load_app():
                     **user_info,
                     "uid": user_uid,
                 }
+
+    # --- Language: default Arabic, overwritten by the user's saved preference ---
+    init_language(st.session_state.get("user"))
+    apply_direction()
 
     # --- Restore welcome completion state ---
     if "welcome_completed" not in st.session_state:

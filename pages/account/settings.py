@@ -3,6 +3,7 @@ import time
 from services.account.settings import AccountSettingsService
 from services.rag.chat_state import clear_user_session
 from config import *
+from services.i18n import t, get_lang, LANGUAGES, LANG_STATE_KEY
 
 # ---------------------------------------------------------
 # PAGE SETUP
@@ -61,6 +62,16 @@ def save_username_field(username: str):
     if result[0]:
         update_session_user("username", (username or "").strip())
     return result
+
+
+def on_language_change():
+    new_lang = st.session_state["settings_language"]
+    st.session_state["app_lang"] = new_lang  # applies instantly on this rerun
+    ok, message = save_info_field("language", new_lang)
+    if ok:
+        st.toast("Language saved.", icon="✅")
+    else:
+        st.warning(message)
 
 
 def delete_user_account():
@@ -388,6 +399,16 @@ with info_tab:
                 st.toast("Grade saved.", icon="✅")
             else:
                 st.warning(message)
+
+        language_codes = list(LANGUAGES.keys())
+        st.selectbox(
+            "🌐 App Language",
+            options=language_codes,
+            index=language_codes.index(get_lang()),
+            format_func=lambda code: LANGUAGES[code]["name"],  # العربية / English
+            key="settings_language",
+            on_change=on_language_change,
+        )
 
     # --- PREFERRED PUBLISHERS SECTION ---
 

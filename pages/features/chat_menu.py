@@ -2,6 +2,7 @@ import streamlit as st
 from services.rag.chat_service import ChatService
 from services.rag.chat_state import open_chat, start_new_chat
 from config import *
+import time
 
 # Set page config
 st.set_page_config(
@@ -23,6 +24,7 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
         from services.rag.rag_service import RagService
 
     # Initialize Services
+    start = time.time()
     @st.cache_resource
     def init_qdrant_service(vector_size: int):
         qdrant_service = QdrantService(
@@ -63,10 +65,16 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
         return qdrant_service
 
     qdrant_service = init_qdrant_service(EMBEDDING_VECTOR_SIZE)
+    print(f"QDRANT: {time.time() - start}")
 
+    start = time.time()
+    
     @st.cache_resource
     def init_rag_services():
+        start2 = time.time()
         embedding_service = EmbeddingService()
+        print(f"EMBEDDING: {time.time() - start2}")
+        
         rag_service = RagService(
             qdrant_service=qdrant_service,
             embedding_service=embedding_service,
@@ -76,6 +84,9 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
         return rag_service
 
     rag_service = init_rag_services()
+
+    print(f"RAG: {time.time() - start}")
+
 
 
 if user and user.get("uid"):

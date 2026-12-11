@@ -4,3 +4,5 @@ tst/
 admin/
 debug/
 *.py[cod]
+.kilo/
+.gitignore

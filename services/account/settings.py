@@ -23,7 +23,7 @@ class AccountSettingsService:
         self, user_uid: str, field: str, value: str
     ) -> tuple[bool, str]:
         """Update a user profile field such as country, education, or grade."""
-        allowed_fields = {"country", "education", "grade"}
+        allowed_fields = {"country", "education", "grade", "language"}
 
         if field not in allowed_fields:
             return False, "Unsupported info field."

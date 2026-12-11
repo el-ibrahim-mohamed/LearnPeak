@@ -1,144 +1,131 @@
 import streamlit as st
+from services.i18n import t
 
 # Set page config
 st.set_page_config(
-    page_title="Study Strategies - LearnPeak",
+    page_title=t("study_strategies.page_title"),
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",
 )
 
 # Hero Header
-st.title("🎓 Learn: Core Study Strategies")
-st.caption("Master smart study habits to learn faster, remember more, and save time.")
+st.title(t("study_strategies.title"))
+st.caption(t("study_strategies.caption"))
 
 st.divider()
 
 # Section 1: The Basics of Studying
-st.header("⚡ The Basics of Studying")
-st.write("Before diving into complex techniques, lock in these fundamental habits.")
+st.header(t("study_strategies.basics.title"))
+st.write(t("study_strategies.basics.intro"))
 
 # Use columns for layout
 col1, col2 = st.columns(2)
 
 with col1:
-    st.markdown("### 💤 Rest and Focus", anchors=False)
+    st.markdown(t("study_strategies.basics.rest_focus.title"), anchors=False)
 
     st.warning(
-        "Sleep is when your brain saves what you learned. Studying when you're super tired means you'll forget almost everything.",
+        t("study_strategies.basics.rest_focus.exhausted.body"),
         icon="😴",
-        title="Never Study Exhausted",
+        title=t("study_strategies.basics.rest_focus.exhausted.title"),
     )
 
     st.info(
-        "Sit up straight at a desk or table. Avoid studying lying down in your bed—your brain thinks it's time to sleep!",
+        t("study_strategies.basics.rest_focus.posture.body"),
         icon="🏋️",
-        title="Sit Up Straight",
+        title=t("study_strategies.basics.rest_focus.posture.title"),
     )
 
 with col2:
-    st.markdown("### 🧭 Environment & Setup", anchors=False)
+    st.markdown(t("study_strategies.basics.environment.title"), anchors=False)
 
     st.error(
-        "Put your phone in another room or give it to a parent while you study. Notifications kill your focus.",
+        t("study_strategies.basics.environment.phone.body"),
         icon="📵",
-        title="Zero Phone Distractions",
+        title=t("study_strategies.basics.environment.phone.title"),
     )
 
     st.success(
-        "Saying your notes out loud keeps your brain awake and stops your mind from wandering away.",
+        t("study_strategies.basics.environment.read_aloud.body"),
         icon="🗣️",
-        title="Read Out Loud",
+        title=t("study_strategies.basics.environment.read_aloud.title"),
     )
 
 "---"
 
 # Strategy 1: Spaced Repetition
-st.header("⏳ Strategy 1: Spaced Repetition")
-st.write(
-    "- Reviewing information at increasing intervals over days or weeks to lock it into long-term memory."
-)
+st.header(t("study_strategies.spaced_repetition.title"))
+st.write(t("study_strategies.spaced_repetition.intro"))
 
 # Embedded Video
 st.video("https://www.youtube.com/watch?v=cVf38y07cfk")
 
-st.markdown("### 💡 How It Works", anchors=False)
+st.markdown(t("study_strategies.how_it_works"), anchors=False)
 
 st.error(
-    "Have you ever memorized a lesson so well, but completely forgot everything a few days later? \n"
-    "Cramming only puts information into your temporary memory, so your brain throws it away quickly.",
+    t("study_strategies.spaced_repetition.cramming.body"),
     icon="⚠️",
-    title="Why Cramming Fails",
+    title=t("study_strategies.spaced_repetition.cramming.title"),
 )
 
 st.info(
-    "Our brains naturally forget things over time. But every time you review a topic just as you're starting to forget it, your brain makes that memory stronger and harder to lose!",
+    t("study_strategies.spaced_repetition.forgetting_curve.body"),
     icon="🧠",
-    title="The Forgetting Curve",
+    title=t("study_strategies.spaced_repetition.forgetting_curve.title"),
 )
 
-st.markdown("### 🛠️ How To Do It", anchors=False)
+st.markdown(t("study_strategies.how_to_do_it"), anchors=False)
 
 st.success(
-    "After finishing a lesson, don't just close the book. Review it again 1 day later, then 3 days later, and then 1 week later. \n"
-    "Tougher subjects need more frequent reviews, while easier ones need fewer.",
+    t("study_strategies.spaced_repetition.schedule.body"),
     icon="📅",
-    title="The Review Schedule",
+    title=t("study_strategies.spaced_repetition.schedule.title"),
 )
 
 "---"
 # Strategy 2: Active Recall
-st.header("🧠 Strategy 2: Active Recall")
-st.write(
-    "- Forcing your brain to dig up answers from memory instead of just rereading pages."
-)
+st.header(t("study_strategies.active_recall.title"))
+st.write(t("study_strategies.active_recall.intro"))
 
 # Embedded Video
 st.video("https://www.youtube.com/watch?v=qv2RsTSoyHI")
 
-st.markdown("### 💡 How It Works", anchors=False)
+st.markdown(t("study_strategies.how_it_works"), anchors=False)
 
 st.error(
-    "Rereading and highlighting your notes over and over makes you *feel* like you know it, but it tricks your brain. When test day comes, the information won't pop up.",
+    t("study_strategies.active_recall.rereading_trap.body"),
     icon="⚠️",
-    title="The Rereading Trap",
+    title=t("study_strategies.active_recall.rereading_trap.title"),
 )
 
 st.info(
-    "Real learning happens when you make your brain work hard to pull up answers from scratch. That mental struggle is what builds permanent memory.",
+    t("study_strategies.active_recall.testing_power.body"),
     icon="⚡",
-    title="The Power of Testing Yourself",
+    title=t("study_strategies.active_recall.testing_power.title"),
 )
 
-st.markdown("### 🛠️ How To Do It", anchors=False)
+st.markdown(t("study_strategies.how_to_do_it"), anchors=False)
 
 # 2-Column Grid for the 4 Actionable Methods
 col1, col2 = st.columns(2, border=True)
 
 with col1:
-    st.subheader("🗂️ Flashcards", anchor=False)
-    st.write(
-        "Look at a question prompt and say the answer out loud *before* you flip the card over."
-    )
-    
+    st.subheader(t("study_strategies.active_recall.methods.flashcards.title"), anchor=False)
+    st.write(t("study_strategies.active_recall.methods.flashcards.body"))
+
 with col2:
-    st.subheader("❓ Make Your Own Quiz", anchor=False)
-    st.write(
-        "Turn your lesson headers into custom questions, wait a day, and try answering them."
-    )
+    st.subheader(t("study_strategies.active_recall.methods.make_quiz.title"), anchor=False)
+    st.write(t("study_strategies.active_recall.methods.make_quiz.body"))
 
 col1, col2 = st.columns(2, border=True)
 
 with col1:
-    st.subheader("📄 The Blank Page", anchor=False)
-    st.write(
-        "Close your book, grab a clean sheet of paper, and write down everything you remember about the lesson."
-    )
+    st.subheader(t("study_strategies.active_recall.methods.blank_page.title"), anchor=False)
+    st.write(t("study_strategies.active_recall.methods.blank_page.body"))
 
 with col2:
-    st.subheader("🗣️ Teach Someone Else", anchor=False)
-    st.write(
-        "Try explaining the core idea out loud in your own simple words, as if teaching a younger sibling."
-    )
+    st.subheader(t("study_strategies.active_recall.methods.teach_someone.title"), anchor=False)
+    st.write(t("study_strategies.active_recall.methods.teach_someone.body"))
 
 "---"

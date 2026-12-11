@@ -1,9 +1,10 @@
 import streamlit as st
 import base64
+from services.i18n import t
 
 # Set page config
 st.set_page_config(
-    page_title="About LearnPeak",
+    page_title=t("about.page_title"),
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",
@@ -14,18 +15,10 @@ st.set_page_config(
 # HEADER
 # ---------------------------------------------------------
 
-st.title("⛰️ About :red[Learn]:blue[Peak]", anchor=False, text_alignment="center")
+st.title(t("about.title"), anchor=False, text_alignment="center")
 " "
 
-st.markdown("""
-    ### LearnPeak — AI Tools Built for Your Curriculum
-
-    **LearnPeak** is an AI-powered educational platform designed to make
-    studying smarter, more interactive, and more personalized.
-
-    Instead of giving students generic AI tools, LearnPeak focuses on
-    **their actual school curriculum and textbooks**.
-    """)
+st.markdown(t("about.intro"))
 
 "---"
 
@@ -34,16 +27,9 @@ st.markdown("""
 # WHY LEARNPEAK
 # ---------------------------------------------------------
 
-st.header("🎯 Why LearnPeak?", anchor=False)
+st.header(t("about.why.title"), anchor=False)
 
-st.markdown("""
-    Studying is not just about spending more time with a book.
-    It is about using the right tools and strategies to understand,
-    remember, and apply what you learn.
-
-    LearnPeak brings AI-powered learning tools together in one place,
-    while keeping the student's **curriculum at the center of the experience**.
-    """)
+st.markdown(t("about.why.body"))
 
 "---"
 
@@ -52,30 +38,30 @@ st.markdown("""
 # FEATURES
 # ---------------------------------------------------------
 
-st.header("🚀 What You Can Do", anchor=False)
+st.header(t("about.features.title"), anchor=False)
 
 col1, col2 = st.columns(2)
 col1.success(
-    "Ask questions about your textbooks and get answers grounded in the content you're studying.",
+    t("about.features.ask_book"),
     icon="📚",
-    title="Ask Your Book",
+    title=t("features.ask_your_book"),
 )
 col2.info(
-    "Explore interactive 3D models and AR learning experiences for a more visual way to understand concepts.",
+    t("about.features.learn_ar"),
     icon="🥽",
-    title="Learn with AR",
+    title=t("features.learn_with_ar"),
 )
 
 col1, col2 = st.columns(2)
 col1.info(
-    "Generate quizzes from your textbook, specific units or lessons, and additional external sources.",
+    t("about.features.quiz_generation"),
     icon="📝",
-    title="Quiz Generation",
+    title=t("features.quiz_generation"),
 )
 col2.success(
-    "Learn and apply science-backed learning strategies to learn and retain information more effectively.",
+    t("about.features.study_strategies"),
     icon="🧠",
-    title="Study Strategies",
+    title=t("features.study_strategies"),
 )
 
 "---"
@@ -85,20 +71,9 @@ col2.success(
 # OUR APPROACH
 # ---------------------------------------------------------
 
-st.header("🧠 Our Approach", anchor=False)
+st.header(t("about.approach.title"), anchor=False)
 
-st.markdown("""
-    LearnPeak is built around a simple idea:
-
-    > **AI should adapt to the way students learn — not the other way around.**
-
-    Our goal is to combine AI with effective learning strategies to help
-    students understand concepts deeply, practice what they know, and
-    retain information for longer.
-
-    The platform is continuously evolving as we add new learning tools,
-    improve existing ones, and expand curriculum coverage.
-    """)
+st.markdown(t("about.approach.body"))
 
 "---"
 
@@ -113,15 +88,12 @@ image_path = "static/founder.jpeg"
 with open(image_path, "rb") as image_file:
     image_base64 = base64.b64encode(image_file.read()).decode()
 
-# Founder information
+# Founder information (name is a proper noun, kept as-is in both languages)
 name = "Ibrahim Mohamed"
-role = "Founder & Developer"
+role = t("about.founder.role")
 
-description = """
-I am the founder and developer of LearnPeak, building AI-powered
-educational tools designed around the student's actual curriculum.
-My goal is to make learning more personalized, interactive, and effective.
-"""
+description = t("about.founder.description")
+built_by = t("about.founder.built_by")
 
 linkedin_url = "https://www.linkedin.com/in/ibrahim-mo-dev/"
 github_url = "https://github.com/el-ibrahim-mohamed/"
@@ -244,7 +216,7 @@ st.html(
         <div class="founder-content">
 
             <div class="founder-label">
-                Built by
+                {built_by}
             </div>
 
             <h2 class="founder-name">
@@ -290,15 +262,9 @@ st.html(
 # VISION
 # ---------------------------------------------------------
 
-st.header("🌟 Our Vision", anchor=False)
+st.header(t("about.vision.title"), anchor=False)
 
-st.markdown("""
-    We want to make high-quality, personalized learning tools accessible
-    to students — tools that understand **what they are studying**, not
-    just what they are asking.
-
-    **Learn smarter. Learn your way. Reach your peak.**
-    """)
+st.markdown(t("about.vision.body"))
 
 "---"
 
@@ -306,29 +272,14 @@ st.markdown("""
 # LINKS & RESOURCES
 # ---------------------------------------------------------
 
-st.header("🔗 Links & Resources", anchor=False)
+st.header(t("about.links.title"), anchor=False)
 " "
 
-st.markdown(
-    """
-    - 🌐 **[LearnPeak Application](https://learnpeak.streamlit.app/)**  
-      Access and use the LearnPeak platform.
-
-    - 💻 **[LearnPeak GitHub Repository](https://github.com/el-ibrahim-mohamed/LearnPeak)**  
-      View the source code and project information.
-
-    - 📧 **[Official Email](mailto:learnpeak.eg@gmail.com)**  
-      Contact the LearnPeak team.
-    """
-)
+st.markdown(t("about.links.body"))
 
 "---"
 
 st.markdown(
-    """
-    <div style="text-align: center;">
-        <b>Built with 💙 for students by a student.</b>
-    </div>
-    """,
+    t("about.footer"),
     unsafe_allow_html=True,
 )
