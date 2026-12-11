@@ -1,10 +1,22 @@
+import logging
 import streamlit as st
 from services.ar.service import ARService, ARHistory
+from services.ar.errors import (
+    ARServiceError,
+    SketchfabAuthError,
+    SketchfabDownloadError,
+    SketchfabError,
+    GitHubHostingError,
+    GeminiError,
+)
+from services.i18n import t, get_lang
 from datetime import datetime
+
+logger = logging.getLogger(__name__)
 
 # Set page config
 st.set_page_config(
-    page_title="Learn with AR - LearnPeak",
+    page_title=t("ar.page_title"),
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",
@@ -44,6 +56,36 @@ def reset_ar():
     st.session_state["choose_to_view_from"] = "choose"
 
 
+# Service error -> translation key (most specific first)
+ERROR_KEYS = [
+    (SketchfabAuthError, "auth"),
+    (SketchfabDownloadError, "download"),
+    (GitHubHostingError, "hosting"),
+    (GeminiError, "ai"),
+    (SketchfabError, "search"),
+]
+
+
+def show_ar_error(error: Exception):
+    """Log the service error and show the student a translated message."""
+    logger.error("[AR] %s", error, exc_info=error)
+    key = next((k for cls, k in ERROR_KEYS if isinstance(error, cls)), "generic")
+    st.error(t(f"ar.errors.{key}"))
+
+
+def format_created(timestamp) -> str:
+    """Localized "Month day, year at h:mm AM/PM" (month names come from the locale)."""
+    dt = datetime.fromtimestamp(timestamp)
+    return t(
+        "ar.history.date",
+        day=dt.day,
+        month=t(f"ar.history.months.{dt.month}"),
+        year=dt.year,
+        time=f"{dt.hour % 12 or 12}:{dt.minute:02d}",
+        period=t("ar.history.pm" if dt.hour >= 12 else "ar.history.am"),
+    )
+
+
 def navigate_to(step: str):
     st.session_state["ar_step"] = step
     st.rerun()
@@ -58,25 +100,28 @@ def title_and_navigation_row(
         col1, col2 = st.columns(2)
 
         if col1.button(
-            "Back", icon="🔙", use_container_width=True, disabled=disable_back_btn
+            t("ar.nav.back"),
+            icon="🔙",
+            use_container_width=True,
+            disabled=disable_back_btn,
         ):
             navigate_to(back_nav)
 
-        if col2.button("Reset", icon="🔄", use_container_width=True):
+        if col2.button(t("ar.nav.reset"), icon="🔄", use_container_width=True):
             reset_ar()
             navigate_to(STEP_INPUT)
 
         st.title(title, text_alignment="center", anchor=False)
 
     else:
-        col1, col2, col3 = st.columns([1, 5, 1], vertical_alignment="bottom")
+        col1, col2, col3 = st.columns([0.2, 0.7, 0.2], vertical_alignment="center")
 
-        if col1.button("Back", icon="🔙", disabled=disable_back_btn):
+        if col1.button(t("ar.nav.back"), icon="🔙", use_container_width=True, disabled=disable_back_btn):
             navigate_to(back_nav)
 
         col2.title(title, text_alignment="center", anchor=False)
 
-        if col3.button("Reset", icon="🔄"):
+        if col3.button(t("ar.nav.reset"), icon="🔄", use_container_width=True):
             reset_ar()
             navigate_to(STEP_INPUT)
 
@@ -106,18 +151,18 @@ ar_service, ar_history = get_ar_services(
 
 def input_and_history():
     st.title(
-        "🥽 Learn with AR",
+        t("ar.title"),
         anchor=False,
-        help="AR is a technology that puts interactive digital 3D models into your real world using your device's camera.",
+        help=t("ar.title_help"),
     )
     "---"
 
     with st.form("learn_with_ar", border=False):
-        topic = st.text_input("Topic")
+        topic = st.text_input(t("ar.topic"))
 
         if (
             st.form_submit_button(
-                "Search 3D Models",
+                t("ar.search_button"),
                 type="primary",
                 icon="🔍",
                 use_container_width=True,
@@ -126,20 +171,23 @@ def input_and_history():
         ):
             topic = topic.title()
 
-            with st.spinner("Searching for 3D models...", show_time=True):
-                models = ar_service.search_models(topic)
-
-            if models:
-                st.session_state["ar_topic"] = topic
-                st.session_state["found_models"] = models
-                st.session_state["selected_model"] = None
-                navigate_to(STEP_CHOOSE)
+            try:
+                with st.spinner(t("ar.searching"), show_time=True):
+                    models = ar_service.search_models(topic)
+            except ARServiceError as e:
+                show_ar_error(e)
             else:
-                st.error("No models found for this topic. Try a different search.")
+                if models:
+                    st.session_state["ar_topic"] = topic
+                    st.session_state["found_models"] = models
+                    st.session_state["selected_model"] = None
+                    navigate_to(STEP_CHOOSE)
+                else:
+                    st.error(t("ar.no_models"))
 
     "---"
 
-    with st.expander("📂 History"):
+    with st.expander(t("ar.history.title")):
         ar_data = []
         if st.session_state.get("user"):
             ar_data = ar_history.get_saved_ar_data(st.session_state["user"]["uid"])
@@ -155,13 +203,15 @@ def input_and_history():
                 with col1:
                     st.subheader(f":{chosen_color}[{model['topic']}]", anchor=False)
 
-                    timestamp = model.get("created_at", "Unknown")
                     try:
-                        dt = datetime.fromtimestamp(timestamp)
-                        date_time = dt.strftime("%B %d, %Y at %I:%M %p")
-                        st.caption(f"Created: {date_time}")
-                    except:
-                        ...
+                        st.caption(
+                            t(
+                                "ar.history.created",
+                                date=format_created(model.get("created_at")),
+                            )
+                        )
+                    except (TypeError, ValueError, OSError):
+                        pass
                 with col2:
                     if model.get("thumbnail_url"):
                         st.image(model["thumbnail_url"], width=200)
@@ -178,7 +228,9 @@ def input_and_history():
                 col1, col2, _ = st.columns([0.95, 1, 4])
 
                 with col1:
-                    if st.button("View", key=f"view_model_{model['id']}", icon="👀"):
+                    if st.button(
+                        t("ar.history.view"), key=f"view_model_{model['id']}", icon="👀"
+                    ):
                         sketchfab_uid = model.get("sketchfab_uid", "")
                         if not sketchfab_uid and "embed" in model.get("sketchfab_embed_html", ""):
                             try:
@@ -214,17 +266,17 @@ def input_and_history():
                         navigate_to(STEP_VIEW)
 
                 with col2:
-                    if st.button("🗑️ Delete", key=f"delete_{model['id']}"):
+                    if st.button(t("ar.history.delete"), key=f"delete_{model['id']}"):
                         ar_history.delete_ar_experience(
                             st.session_state["user"]["uid"], model["id"]
                         )
-                        st.success(f"Deleted '{model['topic']}'")
+                        st.success(t("ar.history.deleted", topic=model["topic"]))
                         st.rerun()
 
                 if i != len(ar_data) - 1:
                     "---"
         else:
-            st.info("No AR models found. Create your first one!")
+            st.info(t("ar.history.empty"))
 
 
 # ---------------------------------------------------------
@@ -233,9 +285,9 @@ def input_and_history():
 
 
 def choose_model():
-    title_and_navigation_row(STEP_INPUT, "Choose a 3D Model")
+    title_and_navigation_row(STEP_INPUT, t("ar.choose.title"))
     " "
-    st.write(f"Select a 3D model for: :blue[**{st.session_state['ar_topic']}**]")
+    st.write(t("ar.choose.select_for", topic=st.session_state["ar_topic"]))
 
     models = st.session_state["found_models"]
 
@@ -256,17 +308,19 @@ def choose_model():
                 if thumb_url:
                     st.image(thumb_url, use_container_width=True)
 
-                st.markdown(f"**{model.get('name', '3D Model')}**")
+                st.markdown(f"**{model.get('name') or t('ar.choose.default_model_name')}**")
 
                 if st.button(
-                    "Select Model",
+                    t("ar.choose.select"),
                     key=f"select_model_{model['uid']}",
                     use_container_width=True,
                     type="secondary",
                 ):
                     st.session_state["selected_model"] = model
                     st.session_state["sketchfab_embed_html"] = (
-                        ar_service.sketchfab_embed_html(model["uid"])
+                        ar_service.sketchfab_embed_html(
+                            model["uid"], title=t("ar.viewer.embed_title")
+                        )
                     )
                     st.session_state["generated_ar"] = True
                     st.session_state["choose_to_view_from"] = "choose"
@@ -283,7 +337,9 @@ def view_model():
     if st.session_state.get("choose_to_view_from", "choose") == "history":
         disable_btn = True
 
-    title_and_navigation_row(STEP_CHOOSE, "AR Experience", disable_back_btn=disable_btn)
+    title_and_navigation_row(
+        STEP_CHOOSE, t("ar.view.title"), disable_back_btn=disable_btn
+    )
     st.subheader(
         f":blue[{st.session_state['ar_topic']}]", anchor=False, text_alignment="center"
     )
@@ -305,15 +361,21 @@ def view_model():
 
     with col_ai:
         if st.button(
-            "✨ Generate AI Description",
+            t("ar.view.generate_description"),
             type="primary",
             use_container_width=True,
             disabled=bool(st.session_state.get("ai_description")),
         ):
-            with st.spinner("Generating AI explanation...", show_time=True):
-                description = ar_service.generate_ai_description(
-                    st.session_state["ar_topic"], st.session_state["selected_model"]
-                )
+            try:
+                with st.spinner(t("ar.view.generating"), show_time=True):
+                    description = ar_service.generate_ai_description(
+                        st.session_state["ar_topic"],
+                        st.session_state["selected_model"],
+                        lang=get_lang(),
+                    )
+            except ARServiceError as e:
+                show_ar_error(e)
+            else:
                 st.session_state["ai_description"] = description
 
                 # Dynamically update existing history node if viewing a saved model
@@ -329,21 +391,29 @@ def view_model():
     with col_ar:
         if not st.session_state.get("model_viewer_html"):
             ar_disabled = not st.session_state.get("device_supports_ar")
-            help_text = "This device does not support AR" if ar_disabled else None
+            help_text = t("ar.view.ar_unsupported") if ar_disabled else None
 
             if st.button(
-                "📱 Prepare for AR",
+                t("ar.view.prepare_ar"),
                 use_container_width=True,
                 disabled=ar_disabled,
                 help=help_text,
             ):
                 model_uid = st.session_state["selected_model"]["uid"]
-                with st.spinner("Preparing model for AR...", show_time=True):
-                    model_bytes = ar_service.download_model(model_uid)
-                    hosted_url = ar_service.host_model_on_github(
-                        st.session_state["ar_topic"], model_bytes
-                    )
-                    model_viewer_html = ar_service.model_viewer_html(hosted_url)
+                try:
+                    with st.spinner(t("ar.view.preparing"), show_time=True):
+                        model_bytes = ar_service.download_model(model_uid)
+                        hosted_url = ar_service.host_model_on_github(
+                            st.session_state["ar_topic"], model_bytes
+                        )
+                        model_viewer_html = ar_service.model_viewer_html(
+                            hosted_url,
+                            ar_button_label=t("ar.viewer.ar_button"),
+                            alt_text=t("ar.viewer.alt"),
+                        )
+                except ARServiceError as e:
+                    show_ar_error(e)
+                else:
                     st.session_state["model_viewer_html"] = model_viewer_html
 
                     # Dynamically update existing history node if viewing a saved model
@@ -367,17 +437,17 @@ def view_model():
         ):
             st.session_state["ar_sign_in_offer"] = True
 
-            @st.dialog("Get Started")
+            @st.dialog(t("ar.dialog.title"))
             def sign_in_offer():
-                st.info("Sign In to start saving your history!")
+                st.info(t("ar.dialog.sign_in_prompt"))
                 col1, col2 = st.columns(2)
 
-                if col1.button("Sign In", icon="🔐", use_container_width=True):
+                if col1.button(t("ar.dialog.sign_in"), icon="🔐", use_container_width=True):
                     st.session_state["page_before_auth"] = "ar"
                     st.switch_page("pages/auth/signin.py")
 
                 if col2.button(
-                    "Create Account",
+                    t("ar.dialog.create_account"),
                     type="primary",
                     icon="👤",
                     use_container_width=True,
@@ -396,7 +466,7 @@ def view_model():
                 else (images[0]["url"] if images else "")
             )
 
-            with st.spinner("Saving the AR model...", show_time=True):
+            with st.spinner(t("ar.view.saving"), show_time=True):
                 id = ar_history.save_ar_experience(
                     user_uid=st.session_state["user"]["uid"],
                     topic=st.session_state["ar_topic"],
@@ -409,7 +479,7 @@ def view_model():
                 st.session_state["ar_model_id"] = id
 
     if st.button(
-        "Generate a new AR experience",
+        t("ar.view.new_experience"),
         type="secondary",
         icon="✨",
         use_container_width=True,

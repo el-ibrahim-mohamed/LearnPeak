@@ -8,11 +8,11 @@ from urllib.parse import urlparse
 import uuid, time, re
 from services.account.auth import Login
 from config import PAGES_MAPPING
-from services.i18n import init_language, apply_direction
+from services.i18n import t, init_language, apply_direction
 
 # --- Configuration ---
 st.set_page_config(
-    page_title="LearnPeak | AI Tools Built for Your Curriculum",
+    page_title=t("app.page_title"),
     page_icon="static/mountain_logo.png",
 )
 
@@ -256,7 +256,7 @@ def load_app():
     # Home
     home = st.Page(
         "pages/root/home.py",
-        title="Home",
+        title=t("nav.home"),
         icon="🏠",
         default=True,
     )
@@ -264,20 +264,20 @@ def load_app():
     # Account
     signin = st.Page(
         "pages/auth/signin.py",
-        title="Sign In",
+        title=t("nav.signin"),
         icon="🔐",
     )
 
     signup = st.Page(
         "pages/auth/signup.py",
-        title="Create Account",
+        title=t("nav.signup"),
         icon="🚀",
     )
 
     # Welcome Walkthrough
     welcome = st.Page(
         "pages/root/welcome.py",
-        title="Welcome Aboard",
+        title=t("nav.welcome"),
         icon="👋",
         visibility="hidden",
     )
@@ -285,44 +285,44 @@ def load_app():
     # Features
     chat_menu = st.Page(
         "pages/features/chat_menu.py",
-        title="Ask your book",
+        title=t("features.ask_your_book"),
         icon="📖",
     )
 
     chat = st.Page(
         "pages/features/chat.py",
-        title="Ask your book",
+        title=t("features.ask_your_book"),
         icon="📖",
         visibility="hidden",
     )
 
     ar = st.Page(
         "pages/features/ar.py",
-        title="Learn with AR",
+        title=t("features.learn_with_ar"),
         icon="🥽",
     )
 
     quizzes = st.Page(
         "pages/features/quizzes.py",
-        title="Quiz Generation",
+        title=t("features.quiz_generation"),
         icon="📝",
     )
 
-    learn = st.Page(
+    study_strategies = st.Page(
         "pages/features/study_strategies.py",
-        title="Learn",
-        icon="🎓",
+        title=t("features.study_strategies"),
+        icon="🧠",
     )
 
     books_library = st.Page(
         "pages/features/books_library.py",
-        title="Books Library",
+        title=t("nav.books_library"),
         icon="📚",
     )
 
     display_book = st.Page(
         "pages/features/display_book.py",
-        title="Display Book",
+        title=t("nav.display_book"),
         icon="",
         visibility="hidden",
     )
@@ -330,32 +330,32 @@ def load_app():
     # Account
     settings = st.Page(
         "pages/account/settings.py",
-        title="Settings",
+        title=t("nav.settings"),
         icon="⚙️",
     )
 
     signout = st.Page(
         "pages/account/signout.py",
-        title="Sign Out",
+        title=t("nav.signout"),
         icon=":material/logout:",
     )
 
     # More
     about = st.Page(
         "pages/more/about.py",
-        title="About",
+        title=t("nav.about"),
         icon="ℹ️",
     )
 
     feedback = st.Page(
         "pages/more/feedback.py",
-        title="Feedback",
+        title=t("nav.feedback"),
         icon="💬",
     )
 
     added_books = st.Page(
         "pages/more/added_books.py",
-        title="Added Books",
+        title=t("nav.added_books"),
         icon="📚",
     )
 
@@ -365,15 +365,15 @@ def load_app():
     }
 
     if st.session_state.get("user"):
-        pages["👤 Account"] = [settings, signout]
+        pages[t("nav.sections.account")] = [settings, signout]
     else:
-        pages["🚀 Get Started"] = [signin, signup]
+        pages[t("nav.sections.get_started")] = [signin, signup]
 
     pages.update(
         {
-            "✨ Features": [chat_menu, chat, ar, quizzes, books_library, display_book],
-            "🧠 Study Strategies": [learn],
-            "➕ More": [about, feedback, added_books],
+            t("nav.sections.features"): [chat_menu, chat, ar, quizzes, books_library, display_book],
+            t("nav.sections.learn"): [study_strategies],
+            t("nav.sections.more"): [about, feedback, added_books],
         }
     )
 
@@ -399,7 +399,7 @@ def load_app():
 
 
 if "app_loaded" not in st.session_state:
-    with st.spinner("Loading LearnPeak"):
+    with st.spinner(t("app.loading")):
         pg = load_app()
     st.session_state["app_loaded"] = True
 

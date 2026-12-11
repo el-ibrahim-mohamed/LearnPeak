@@ -168,5 +168,135 @@
         }
       }
     }
+  },
+  "ar": {
+    "page_title": "Learn with AR - LearnPeak",
+    "title": "🥽 Learn with AR",
+    "title_help": "AR is a technology that puts interactive digital 3D models into your real world using your device's camera.",
+    "topic": "Topic",
+    "search_button": "Search 3D Models",
+    "searching": "Searching for 3D models...",
+    "no_models": "No models found for this topic. Try a different search.",
+    "nav": {
+      "back": "Back",
+      "reset": "Reset"
+    },
+    "history": {
+      "title": "📂 History",
+      "created": "Created: {date}",
+      "date": "{month} {day}, {year} at {time} {period}",
+      "am": "AM",
+      "pm": "PM",
+      "months": {
+        "1": "January",
+        "2": "February",
+        "3": "March",
+        "4": "April",
+        "5": "May",
+        "6": "June",
+        "7": "July",
+        "8": "August",
+        "9": "September",
+        "10": "October",
+        "11": "November",
+        "12": "December"
+      },
+      "view": "View",
+      "delete": "🗑️ Delete",
+      "deleted": "Deleted '{topic}'",
+      "empty": "No AR models found. Create your first one!"
+    },
+    "choose": {
+      "title": "Choose a 3D Model",
+      "select_for": "Select a 3D model for: :blue[**{topic}**]",
+      "default_model_name": "3D Model",
+      "select": "Select Model"
+    },
+    "view": {
+      "title": "AR Experience",
+      "generate_description": "✨ Generate AI Description",
+      "generating": "Generating AI explanation...",
+      "ar_unsupported": "This device does not support AR",
+      "prepare_ar": "📱 Prepare for AR",
+      "preparing": "Preparing model for AR...",
+      "saving": "Saving the AR model...",
+      "new_experience": "Generate a new AR experience"
+    },
+    "dialog": {
+      "title": "Get Started",
+      "sign_in_prompt": "Sign In to start saving your history!",
+      "sign_in": "Sign In",
+      "create_account": "Create Account"
+    },
+    "viewer": {
+      "ar_button": "👀 View in AR",
+      "alt": "3D Model",
+      "embed_title": "Sketchfab Model"
+    },
+    "errors": {
+      "auth": "The 3D model service isn't set up correctly. Please try again later.",
+      "search": "Couldn't search for 3D models right now. Please try again.",
+      "download": "Couldn't download this 3D model. Please try another model.",
+      "hosting": "Couldn't prepare the model for AR. Please try again.",
+      "ai": "Couldn't generate the AI description. Please try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "app": {
+    "page_title": "LearnPeak | AI Tools Built for Your Curriculum",
+    "loading": "Loading LearnPeak"
+  },
+  "nav": {
+    "home": "Home",
+    "signin": "Sign In",
+    "signup": "Create Account",
+    "welcome": "Welcome Aboard",
+    "books_library": "Books Library",
+    "display_book": "Display Book",
+    "settings": "Settings",
+    "signout": "Sign Out",
+    "about": "About",
+    "feedback": "Feedback",
+    "added_books": "Added Books",
+    "sections": {
+      "account": "👤 Account",
+      "get_started": "🚀 Get Started",
+      "features": "✨ Features",
+      "learn": "🎓 Learn",
+      "more": "➕ More"
+    }
+  },
+  "home": {
+    "meta_description": "AI-powered learning system built around your curriculum, with textbook chat, quizzes, AR, and science-backed study strategies like spaced repetition for lasting knowledge.",
+    "about_text": "**LearnPeak** is an AI-powered learning platform built around students' school curricula and textbooks.\n\nInstead of providing generic AI answers, LearnPeak is designed to understand the educational material students are actually expected to study. It combines AI-powered textbook conversations, quiz generation, summarization, interactive learning experiences, and science-backed study strategies to help students understand, practice, and retain their curriculum.\n\n### What LearnPeak offers\n\n- **Ask Your Book** — Ask questions about your textbook and get answers grounded in its content.\n- **AI Quizzes** — Generate quizzes from curriculum material for active practice and revision.\n- **Learn with AR** — Explore educational concepts through interactive 3D experiences.\n- **Science-backed Study Strategies** — Learn and apply techniques such as spaced repetition and active recall.\n\nLearnPeak's goal is to make studying more effective by combining **students' actual curriculum, artificial intelligence, and proven learning methods** in one platform.\n\nBuilt with 💙 for students by a student.\n",
+    "tagline": "AI that understands your curriculum.",
+    "start_button": "🚀 Start with Ask Your Book",
+    "intro": "AI-powered learning system built around your curriculum, with textbook chat, quizzes, AR, and science-backed study strategies to retain knowledge.",
+    "features_title": "Features",
+    "cards": {
+      "ask": {
+        "desc": "Chat with your textbooks for instant, curriculum-based answers.",
+        "button": "Ask your book"
+      },
+      "quiz": {
+        "desc": "Turn lessons into custom practice quizzes in seconds.",
+        "button": "Generate Quiz"
+      },
+      "ar": {
+        "desc": "Explore complex topics using interactive 3D models.",
+        "button": "Launch AR"
+      },
+      "strategies": {
+        "desc": "Learn science-backed methods to study smarter not harder.",
+        "button": "Learn Study Strategies"
+      }
+    },
+    "why": {
+      "title": "Why LearnPeak?",
+      "tailored": "- 🎯 **Tailored to Your Textbooks:** LearnPeak syncs directly with your actual curriculum, so you focus strictly on what’s on your exam—not generic learning content.",
+      "strategy": "- 🧠 **Study with Strategy:** Master proven learning techniques and let LearnPeak automatically structure your study sessions to put them into practice.",
+      "interactive": "- ⚡ **Interactive & Active Learning:** Test your knowledge with instant AI-generated quizzes and bring complex concepts to life with immersive AR."
+    },
+    "footer": "Master your curriculum with AI-powered study tools built directly around your textbooks."
   }
 }

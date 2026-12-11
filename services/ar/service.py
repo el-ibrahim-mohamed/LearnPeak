@@ -10,6 +10,9 @@ import time
 from .errors import *
 from config import *
 
+# Language names used inside the Gemini prompt (keys match services/i18n.py)
+PROMPT_LANGUAGES = {"ar": "Modern Standard Arabic", "en": "English"}
+
 
 class ARService:
     """AR generation and explanation."""
@@ -38,22 +41,32 @@ class ARService:
             "count": quantity,
         }
 
-        response = requests.get(
-            sketchfab_search_endpoint, headers=self.authorization_header, params=params
-        )
         try:
+            response = requests.get(
+                sketchfab_search_endpoint,
+                headers=self.authorization_header,
+                params=params,
+            )
             response.raise_for_status()
         except requests.exceptions.HTTPError as e:
-            if response.status_code == 401:
+            if e.response is not None and e.response.status_code == 401:
                 raise SketchfabAuthError(
                     "Invalid Sketchfab API token. Check your credentials."
                 ) from e
             raise SketchfabError("Failed to search models on Sketchfab.") from e
+        except requests.RequestException as e:
+            raise SketchfabError("Failed to search models on Sketchfab.") from e
 
         return response.json().get("results", [])
 
-    def generate_ai_description(self, topic_name: str, model_data: dict) -> str:
-        """Generates an educational description for a user-selected model."""
+    def generate_ai_description(
+        self, topic_name: str, model_data: dict, lang: str = "en"
+    ) -> str:
+        """
+        Generates an educational description for a user-selected model.
+        `lang` is the UI language code ("ar" / "en"); the description is written in it.
+        """
+        language = PROMPT_LANGUAGES.get(lang, PROMPT_LANGUAGES["en"])
         images = model_data.get("thumbnails", {}).get("images", [])
         thumbnail_url = (
             images[1]["url"]
@@ -91,6 +104,7 @@ Your description should:
 3. Connect it directly to the topic "{topic_name}".
 4. Use simple, student-friendly language.
 5. Be 3-7 lines long.
+6. Write the whole description in {language}, even if the topic or the model text is in another language.
 
 Markdown formatting is supported.
 """
@@ -109,7 +123,7 @@ Markdown formatting is supported.
             except Exception:
                 continue
 
-        raise Exception("Failed to generate AI description with Gemini.")
+        raise GeminiError("Failed to generate AI description with Gemini.")
 
     def download_model(self, model_uid: str, type: str = "glb") -> bytes:
         sketchfab_download_endpoint = (
@@ -157,18 +171,21 @@ Markdown formatting is supported.
 
         data = {"message": f"Add {topic_name}.glb via API", "content": content_b64}
 
-        response = requests.put(url_endpoint, headers=headers, json=data)
-        response.raise_for_status()
+        try:
+            response = requests.put(url_endpoint, headers=headers, json=data)
+            response.raise_for_status()
+        except requests.RequestException as e:
+            raise GitHubHostingError("Couldn't host the model on GitHub.") from e
         hosted_model_url = f"https://raw.githubusercontent.com/{self.github_username}/{self.repo}/main/{dest_path}"
         return hosted_model_url
 
     @staticmethod
-    def sketchfab_embed_html(model_uid: str):
+    def sketchfab_embed_html(model_uid: str, title: str = "Sketchfab Model"):
         embed_url = f"https://sketchfab.com/models/{model_uid}/embed"
         return f"""
 <div class="sketchfab-container">
     <iframe
-        title="Sketchfab Model"
+        title="{title}"
         src="{embed_url}"
         frameborder="0"
         allowfullscreen
@@ -199,7 +216,11 @@ Markdown formatting is supported.
 """
 
     @staticmethod
-    def model_viewer_html(hosted_model_url):
+    def model_viewer_html(
+        hosted_model_url,
+        ar_button_label: str = "👀 View in AR",
+        alt_text: str = "3D Model",
+    ):
         return f"""
         <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
         <style>
@@ -217,11 +238,11 @@ Markdown formatting is supported.
         <model-viewer
             src="{hosted_model_url}"
             ios-src="https://modelviewer.dev/shared-assets/models/Astronaut.usdz"
-            alt="3D Model"
+            alt="{alt_text}"
             ar
             reveal="interaction"
         >
-            <button slot="ar-button">👀 View in AR</button>
+            <button slot="ar-button">{ar_button_label}</button>
         </model-viewer>
         """
 

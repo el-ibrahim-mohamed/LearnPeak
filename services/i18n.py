@@ -10,6 +10,7 @@ Texts live in locales/<lang>.json as nested groups:
     {"feedback": {"title": "..."}}  ->  t("feedback.title")
 """
 
+import functools
 import json
 import logging
 from pathlib import Path
@@ -133,8 +134,53 @@ def init_language(user: dict | None = None) -> None:
         st.session_state["_user_lang_applied"] = True
 
 
+# Text elements that accept `text_alignment`. In RTL their default becomes "right";
+# an explicit text_alignment="left"/"center"/... passed by the page always wins.
+_ALIGNABLE = ("title", "header", "subheader", "markdown", "caption", "text")
+_PATCH_FLAG = "_learnpeak_rtl_alignment_patched"
+
+
+def _install_rtl_default_alignment() -> None:
+    """
+    Make "right" the default text_alignment while the UI is RTL.
+
+    Streamlit sends text-align: left for the default AND for an explicit "left",
+    so CSS cannot tell them apart. Here we can: a call without text_alignment gets
+    "right" in RTL, a call with text_alignment keeps exactly what the page asked for.
+    Installed once per server process; is_rtl() is checked on every call, so it
+    follows each session's own language.
+    """
+    if getattr(st, _PATCH_FLAG, False):
+        return
+
+    from streamlit.delta_generator import DeltaGenerator
+
+    def with_rtl_default(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            if "text_alignment" not in kwargs and is_rtl():
+                kwargs["text_alignment"] = "right"
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    for name in _ALIGNABLE:
+        original = getattr(DeltaGenerator, name, None)
+        if original is None:
+            continue
+        # `st.title` etc. are bound to the main DeltaGenerator when streamlit is
+        # imported, so both the class and the module-level names are replaced.
+        main_dg = getattr(st, name).__self__
+        setattr(DeltaGenerator, name, with_rtl_default(original))
+        setattr(st, name, getattr(main_dg, name))
+
+    setattr(st, _PATCH_FLAG, True)
+
+
 def apply_direction() -> None:
-    """Inject RTL CSS when the current language is right-to-left."""
+    """Inject RTL CSS and the RTL default text alignment (when the language is RTL)."""
+    _install_rtl_default_alignment()
+
     if not is_rtl():
         return
 
@@ -144,11 +190,38 @@ def apply_direction() -> None:
         [data-testid="stAppViewContainer"] {
             direction: rtl;
         }
-        [data-testid="stMarkdownContainer"],
-        [data-testid="stCaptionContainer"],
-        [data-testid="stHeading"] {
-            text-align: right;
+
+        /* Lists: Streamlit hardcodes text-align: left on them, so the bullet sat on
+           the right while the text stayed on the left. Follow the container's
+           alignment (right by default, or whatever text_alignment asked for). */
+        [data-testid="stMarkdownContainer"] :is(ul, ol, li) {
+            text-align: inherit;
         }
+        /* Streamlit indents list items with a physical margin-left/padding-left
+           (also what makes nested lists indent); mirror it so the marker has room
+           on the right and nested lists indent from the right. */
+        [data-testid="stMarkdownContainer"] li {
+            margin-left: 0;
+            margin-right: 1.15rem;
+            padding-left: 0;
+            padding-right: 0.3rem;
+        }
+
+        /* Header: Streamlit spaces the toolbar with physical margins that do not
+           flip in RTL (buttons ended up 2px from the screen edge). Mirror them. */
+        [data-testid="stToolbar"] div:has(> [data-testid="stToolbarActions"]) {
+            margin-left: 16px;
+            margin-right: auto;
+        }
+        [data-testid="stToolbar"] div:has(> [data-testid="stExpandSidebarButton"]) {
+            margin-left: 0;
+            margin-right: 16px;
+        }
+        [data-testid="stTopNav"] div:has(> [data-testid="stTopNavLinkContainer"]) {
+            margin-right: 0;
+            margin-left: 4px;
+        }
+
         /* Code and math always stay left-to-right */
         code, pre, .katex {
             direction: ltr;
