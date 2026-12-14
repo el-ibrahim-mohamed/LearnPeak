@@ -6,6 +6,7 @@ from urllib.parse import quote_plus
 import streamlit as st
 
 from config import ALL_GRADES, ALL_PUBLISHERS, ALL_SUBJECTS, ALL_CATEGORIES
+from services.i18n import t
 
 DATA_FILE = Path("data/books_library.json")
 DISPLAY_BOOK_PAGE = "pages/features/display_book.py"
@@ -14,7 +15,7 @@ CARDS_PER_ROW = 3
 FILTER_KEYS = ("grade", "subject", "category", "publisher")
 
 st.set_page_config(
-    page_title="Books Library — LearnPeak",
+    page_title=t("books_library.page_title"),
     page_icon="📚",
     layout="wide",
 )
@@ -114,24 +115,40 @@ def get_book_slug(book: dict, index: int) -> str:
     )
 
 
-def _get_label(key: str, label_map: dict[str, str]) -> str:
-    if key == "all":
-        return "All"
+def _translate_library_field(
+    field_prefix: str, key: str, label_map: dict[str, str]
+) -> str:
+    i18n_key = f"books_library.items.{field_prefix}.{key}"
+    translated = t(i18n_key)
+    if translated != i18n_key:
+        return translated
     return label_map.get(key, key)
 
 
+def _get_label(field_prefix: str, key: str, label_map: dict[str, str]) -> str:
+    if key == "all":
+        return t("books_library.filters.all")
+    return _translate_library_field(field_prefix, key, label_map)
+
+
 def _format_category_pill(category_key: str) -> str:
-    label = _get_label(category_key, ALL_CATEGORIES)
+    singular_key = f"books_library.category_singular.{category_key}"
+    singular_val = t(singular_key)
+    if singular_val != singular_key:
+        return singular_val
+    label = _get_label("category", category_key, ALL_CATEGORIES)
     cleaned = label.replace("Books", "Book")
     return cleaned or label
 
 
-def _set_query_param_for_key(key: str, value_key: str, label_map: dict[str, str]) -> None:
+def _set_query_param_for_key(
+    key: str, value_key: str, field_prefix: str, label_map: dict[str, str]
+) -> None:
     if not value_key or value_key == "all":
         if key in st.query_params:
             del st.query_params[key]
     else:
-        desired_label = _get_label(value_key, label_map)
+        desired_label = _get_label(field_prefix, value_key, label_map)
         if st.query_params.get(key) != desired_label:
             st.query_params[key] = desired_label
 
@@ -148,19 +165,20 @@ def _reset_filters() -> None:
 
 def _get_source_type(book: dict) -> str:
     if book.get("drive_file_id"):
-        return "Google Drive"
+        return t("books_library.sources.google_drive")
     if book.get("pdf_url"):
-        return "Direct PDF"
+        return t("books_library.sources.direct_pdf")
     if book.get("archive_url"):
-        return "Archive.org"
+        return t("books_library.sources.archive_org")
     if book.get("telegram_url"):
-        return "Telegram"
-    return "Unavailable"
+        return t("books_library.sources.telegram")
+    return t("books_library.sources.unavailable")
 
 
 def _resolve_key_from_param(
     raw_param: object,
     options: list[str],
+    field_prefix: str,
     label_map: dict[str, str],
 ) -> str | None:
     if isinstance(raw_param, (list, tuple)):
@@ -173,7 +191,7 @@ def _resolve_key_from_param(
     cleaned = " ".join(raw_text.replace("+", " ").split()).strip()
     if not cleaned:
         return None
-    if cleaned.casefold() == "all":
+    if cleaned.casefold() in {"all", t("books_library.filters.all").casefold()}:
         return "all" if "all" in options else None
     if cleaned in options:
         return cleaned
@@ -182,33 +200,40 @@ def _resolve_key_from_param(
     for opt in options:
         if opt == "all":
             continue
-        if _get_label(opt, label_map).casefold() == target or opt.casefold() == target:
+        if (
+            _get_label(field_prefix, opt, label_map).casefold() == target
+            or label_map.get(opt, opt).casefold() == target
+            or opt.casefold() == target
+        ):
             return opt
     return None
 
 
-def _on_filter_change(key: str, label_map: dict[str, str]) -> None:
+def _on_filter_change(key: str, field_prefix: str, label_map: dict[str, str]) -> None:
     selected_key = st.session_state.get(key, "all")
-    _set_query_param_for_key(key, selected_key, label_map)
+    _set_query_param_for_key(key, selected_key, field_prefix, label_map)
     st.session_state["library_page"] = 1
 
 
 def _sync_filters_and_query_params(
-    filter_specs: list[tuple[str, list[str], dict[str, str]]],
+    filter_specs: list[tuple[str, str, list[str], dict[str, str]]],
 ) -> None:
     has_url_filter_params = any(
         key in st.query_params and str(st.query_params.get(key) or "").strip()
-        for key, _, _ in filter_specs
+        for key, _, _, _ in filter_specs
     )
     saved_filters = st.session_state.get("saved_library_filters")
 
-    # If returning to page with no filter params in URL, restore saved snapshot if available
     if not has_url_filter_params and isinstance(saved_filters, dict):
-        for key, options, label_map in filter_specs:
+        for key, field_prefix, options, label_map in filter_specs:
             saved_val = saved_filters.get(key, "all")
-            valid_val = saved_val if saved_val in options else (options[0] if options else "all")
+            valid_val = (
+                saved_val
+                if saved_val in options
+                else (options[0] if options else "all")
+            )
             st.session_state[key] = valid_val
-            _set_query_param_for_key(key, valid_val, label_map)
+            _set_query_param_for_key(key, valid_val, field_prefix, label_map)
 
         saved_page = st.session_state.get("saved_library_page")
         if isinstance(saved_page, int) and saved_page >= 1:
@@ -218,24 +243,23 @@ def _sync_filters_and_query_params(
         st.session_state.pop("saved_library_page", None)
         return
 
-    # Otherwise sync from explicit URL query params or keep valid session_state
-    for key, options, label_map in filter_specs:
+    for key, field_prefix, options, label_map in filter_specs:
         default_val = options[0] if options else "all"
         if key in st.query_params:
             resolved = _resolve_key_from_param(
-                st.query_params.get(key), options, label_map
+                st.query_params.get(key), options, field_prefix, label_map
             )
             if resolved is not None:
                 st.session_state[key] = resolved
             elif st.session_state.get(key) not in options:
                 st.session_state[key] = default_val
-                _set_query_param_for_key(key, default_val, label_map)
+                _set_query_param_for_key(key, default_val, field_prefix, label_map)
         else:
             current_val = st.session_state.get(key)
             if current_val not in options:
                 st.session_state[key] = default_val
             else:
-                _set_query_param_for_key(key, current_val, label_map)
+                _set_query_param_for_key(key, current_val, field_prefix, label_map)
 
 
 def render_filters(books: list[dict]) -> dict[str, str]:
@@ -253,10 +277,10 @@ def render_filters(books: list[dict]) -> dict[str, str]:
     ]
 
     filter_specs = [
-        ("grade", grade_options, ALL_GRADES),
-        ("subject", subject_options, ALL_SUBJECTS),
-        ("category", category_options, ALL_CATEGORIES),
-        ("publisher", publisher_options, ALL_PUBLISHERS),
+        ("grade", "grade", grade_options, ALL_GRADES),
+        ("subject", "subject", subject_options, ALL_SUBJECTS),
+        ("category", "category", category_options, ALL_CATEGORIES),
+        ("publisher", "publisher", publisher_options, ALL_PUBLISHERS),
     ]
     _sync_filters_and_query_params(filter_specs)
 
@@ -264,42 +288,42 @@ def render_filters(books: list[dict]) -> dict[str, str]:
 
     with col_grade:
         selected_grade = st.selectbox(
-            "Grade",
+            t("books_library.filters.grade"),
             options=grade_options,
-            format_func=lambda k: _get_label(k, ALL_GRADES),
+            format_func=lambda k: _get_label("grade", k, ALL_GRADES),
             key="grade",
             on_change=_on_filter_change,
-            args=("grade", ALL_GRADES),
+            args=("grade", "grade", ALL_GRADES),
         )
 
     with col_subject:
         selected_subject = st.selectbox(
-            "Subject",
+            t("books_library.filters.subject"),
             options=subject_options,
-            format_func=lambda k: _get_label(k, ALL_SUBJECTS),
+            format_func=lambda k: _get_label("subject", k, ALL_SUBJECTS),
             key="subject",
             on_change=_on_filter_change,
-            args=("subject", ALL_SUBJECTS),
+            args=("subject", "subject", ALL_SUBJECTS),
         )
 
     with col_category:
         selected_category = st.selectbox(
-            "Category",
+            t("books_library.filters.category"),
             options=category_options,
-            format_func=lambda k: _get_label(k, ALL_CATEGORIES),
+            format_func=lambda k: _get_label("category", k, ALL_CATEGORIES),
             key="category",
             on_change=_on_filter_change,
-            args=("category", ALL_CATEGORIES),
+            args=("category", "category", ALL_CATEGORIES),
         )
 
     with col_publisher:
         selected_publisher = st.selectbox(
-            "Publisher",
+            t("books_library.filters.publisher"),
             options=publisher_options,
-            format_func=lambda k: _get_label(k, ALL_PUBLISHERS),
+            format_func=lambda k: _get_label("publisher", k, ALL_PUBLISHERS),
             key="publisher",
             on_change=_on_filter_change,
-            args=("publisher", ALL_PUBLISHERS),
+            args=("publisher", "publisher", ALL_PUBLISHERS),
         )
 
     return {
@@ -334,9 +358,11 @@ def render_book_cards(
     for row_start in range(0, len(page_books), CARDS_PER_ROW):
         cols = st.columns(CARDS_PER_ROW)
         for col, book in zip(cols, page_books[row_start : row_start + CARDS_PER_ROW]):
-            subject_name = _get_label(book.get("subject", ""), ALL_SUBJECTS)
-            grade_name = _get_label(book.get("grade", ""), ALL_GRADES)
-            publisher_name = _get_label(book.get("publisher", ""), ALL_PUBLISHERS)
+            subject_name = _get_label("subject", book.get("subject", ""), ALL_SUBJECTS)
+            grade_name = _get_label("grade", book.get("grade", ""), ALL_GRADES)
+            publisher_name = _get_label(
+                "publisher", book.get("publisher", ""), ALL_PUBLISHERS
+            )
             category_pill = _format_category_pill(book.get("category", ""))
             source_name = _get_source_type(book)
 
@@ -355,7 +381,7 @@ def render_book_cards(
                         unsafe_allow_html=True,
                     )
                     if st.button(
-                        "Open Book",
+                        t("books_library.card.open_book_btn"),
                         key=f"open_{quote_plus(book['_slug'])}_{start}",
                         use_container_width=True,
                         type="primary",
@@ -374,7 +400,9 @@ def render_pagination(total_items: int) -> int:
 
     with prev_col:
         if st.button(
-            "← Previous", disabled=(current_page <= 1), use_container_width=True
+            t("books_library.pagination.previous"),
+            disabled=(current_page <= 1),
+            use_container_width=True,
         ):
             st.session_state["library_page"] = current_page - 1
             st.rerun()
@@ -382,14 +410,16 @@ def render_pagination(total_items: int) -> int:
     with info_col:
         st.markdown(
             f"<div style='text-align: center; padding-top: 6px;'>"
-            f"Page <b>{current_page}</b> of <b>{total_pages}</b>"
+            f"{t('books_library.pagination.page_of', current=current_page, total=total_pages)}"
             f"</div>",
             unsafe_allow_html=True,
         )
 
     with next_col:
         if st.button(
-            "Next →", disabled=(current_page >= total_pages), use_container_width=True
+            t("books_library.pagination.next"),
+            disabled=(current_page >= total_pages),
+            use_container_width=True,
         ):
             st.session_state["library_page"] = current_page + 1
             st.rerun()
@@ -398,19 +428,21 @@ def render_pagination(total_items: int) -> int:
 
 
 def main() -> None:
-    st.title("📚 Books Library")
-    st.caption(
-        "Filter by grade, subject, category, or publisher — your filter URL is ready to share."
-    )
+    st.title(t("books_library.title"))
+    st.caption(t("books_library.caption"))
 
     raw_books = load_books()
     if not raw_books:
-        st.warning("No books found in `data/books_library.json`.")
+        st.warning(t("books_library.no_data_file"))
         return
 
     books = [{"_slug": get_book_slug(b, i), **b} for i, b in enumerate(raw_books)]
     filters = render_filters(books)
-    st.button("Reset", key="reset_filters_btn", on_click=_reset_filters)
+    st.button(
+        t("books_library.filters.reset_btn"),
+        key="reset_filters_btn",
+        on_click=_reset_filters,
+    )
 
     if st.session_state.get("last_library_filters") != filters:
         st.session_state["last_library_filters"] = filters
@@ -428,12 +460,15 @@ def main() -> None:
     ]
 
     st.divider()
-    st.caption(
-        f"**{len(filtered_books)}** book{'s' if len(filtered_books) != 1 else ''} found"
+    count_key = (
+        "books_library.count_singular"
+        if len(filtered_books) == 1
+        else "books_library.count_plural"
     )
+    st.caption(t(count_key, count=len(filtered_books)))
 
     if not filtered_books:
-        st.info("No books match the selected filters.")
+        st.info(t("books_library.no_matches"))
         return
 
     total_pages = max(1, math.ceil(len(filtered_books) / BOOKS_PER_PAGE))

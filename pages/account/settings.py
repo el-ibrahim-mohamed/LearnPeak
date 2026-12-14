@@ -3,14 +3,14 @@ import time
 from services.account.settings import AccountSettingsService
 from services.rag.chat_state import clear_user_session
 from config import *
-from services.i18n import t, get_lang, LANGUAGES, LANG_STATE_KEY
+from services.i18n import t, get_lang, LANGUAGES
 
 # ---------------------------------------------------------
 # PAGE SETUP
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Settings - LearnPeak",
+    page_title=t("settings.page_title"),
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",
@@ -21,7 +21,7 @@ cookies = st.session_state.get("cookies")
 user: dict = st.session_state.get("user", {})
 
 if not user:
-    st.warning("Please sign in to manage your account settings.")
+    st.warning(t("settings.sign_in_required"))
     st.stop()
 
 sender_email = st.secrets["smtp"]["SENDER_EMAIL"]
@@ -34,6 +34,28 @@ if "settings_email_new" not in st.session_state:
     st.session_state["settings_email_new"] = user.get("email", "")
 if "trigger_email_dialog" not in st.session_state:
     st.session_state["trigger_email_dialog"] = False
+
+
+def _sync_profile_select_states():
+    """Re-align selectbox session values with current user data on rerun/lang switch."""
+    country_code = user.get("country", "")
+    st.session_state["settings_country"] = (
+        country_code if country_code in COUNTRY_CODES else COUNTRY_CODES[0]
+    )
+
+    education_code = user.get("education", "")
+    st.session_state["settings_education"] = (
+        education_code if education_code in EDUCATION_CODES else EDUCATION_CODES[0]
+    )
+
+    grade_code = user.get("grade", "")
+    st.session_state["settings_grade"] = (
+        grade_code if grade_code in GRADE_CODES else GRADE_CODES[0]
+    )
+
+
+if "settings_country" not in st.session_state or "settings_education" not in st.session_state or "settings_grade" not in st.session_state:
+    _sync_profile_select_states()
 
 # ---------------------------------------------------------
 # HELPER FUNCTIONS
@@ -67,9 +89,10 @@ def save_username_field(username: str):
 def on_language_change():
     new_lang = st.session_state["settings_language"]
     st.session_state["app_lang"] = new_lang  # applies instantly on this rerun
+    _sync_profile_select_states()
     ok, message = save_info_field("language", new_lang)
     if ok:
-        st.toast("Language saved.", icon="✅")
+        st.toast(t("settings.profile.language_saved"), icon="✅")
     else:
         st.warning(message)
 
@@ -91,7 +114,7 @@ def delete_user_account():
 
     clear_user_session()
 
-    st.success("Your account has been deleted.")
+    st.success(t("settings.account.deleted"))
     time.sleep(1.2)
 
     if st.user.is_logged_in:
@@ -99,16 +122,12 @@ def delete_user_account():
     st.switch_page("pages/root/home.py")
 
 
-def get_key_by_value(d: dict, value):
-    return next((k for k, v in d.items() if v == value), None)
-
-
 # ---------------------------------------------------------
 # MASTER DIALOG (CONDITIONAL STEPS)
 # ---------------------------------------------------------
 
 
-@st.dialog("Change Email Address")
+@st.dialog(t("settings.email_dialog.title"))
 def dialog_email_flow():
     """Single dialog managing all 3 steps based on settings_email_step."""
     step = st.session_state.get("settings_email_step", "verify_current_email")
@@ -116,16 +135,16 @@ def dialog_email_flow():
     # STEP 1: Verify Current Email
     if step == "verify_current_email":
         st.write(
-            f"We'll send a verification code to your current email: **{user.get('email', '')}**"
+            t("settings.email_dialog.verify_current_prompt", email=user.get("email", ""))
         )
-        st.caption("This confirms your identity before we make any changes.")
+        st.caption(t("settings.email_dialog.verify_current_caption"))
 
         if st.session_state.get("settings_email_code_sent"):
             code = st.text_input(
-                "Enter verification code",
+                t("settings.email_dialog.code_label"),
                 key="settings_dialog_current_code",
                 max_chars=6,
-                placeholder="000000",
+                placeholder=t("settings.email_dialog.code_placeholder"),
             )
 
             # ---------------------------------------------------------
@@ -134,14 +153,18 @@ def dialog_email_flow():
 
             RESEND_COOLDOWN = 30
 
-            if st.button("\u00a0:blue[Resend Code]", type="tertiary"):
+            if st.button(
+                t("settings.email_dialog.resend"),
+                type="tertiary",
+                key="resend_current_email_code_btn",
+            ):
                 last_sent = st.session_state.get("last_resend_time", 0)
                 elapsed = time.time() - last_sent
 
                 if elapsed < RESEND_COOLDOWN:
                     remaining = int(RESEND_COOLDOWN - elapsed)
                     st.toast(
-                        f"Please wait :red[{remaining}s] before requesting a new code.",
+                        t("settings.email_dialog.cooldown_toast", seconds=remaining),
                         icon="⏳",
                     )
                 else:
@@ -150,7 +173,7 @@ def dialog_email_flow():
                         user["uid"], user.get("email", "")
                     )
                     if ok:
-                        st.toast("Verification code resent!", icon="📩")
+                        st.toast(t("settings.email_dialog.resent_toast"), icon="📩")
                     else:
                         st.error(message)
 
@@ -158,7 +181,12 @@ def dialog_email_flow():
 
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("Verify code", use_container_width=True, type="primary"):
+                if st.button(
+                    t("settings.email_dialog.verify_code_btn"),
+                    use_container_width=True,
+                    type="primary",
+                    key="verify_current_code_btn",
+                ):
                     ok, message = settings_service.verify_current_email(
                         user["uid"], code
                     )
@@ -170,16 +198,21 @@ def dialog_email_flow():
                     else:
                         error_ph.error(message)
             with col2:
-                if st.button("Cancel", use_container_width=True):
+                if st.button(
+                    t("settings.email_dialog.cancel_btn"),
+                    use_container_width=True,
+                    key="cancel_email_flow_btn",
+                ):
                     st.session_state["settings_email_step"] = "idle"
                     st.session_state["settings_email_code_sent"] = False
                     st.rerun()
 
         else:
             if st.button(
-                "Send verification code",
+                t("settings.email_dialog.send_code_btn"),
                 use_container_width=True,
                 type="primary",
+                key="send_current_email_code_btn",
             ):
                 ok, message = settings_service.send_current_email_verification(
                     user["uid"], user.get("email", "")
@@ -188,19 +221,17 @@ def dialog_email_flow():
                     st.session_state["settings_email_code_sent"] = True
                     st.session_state["last_resend_time"] = time.time()
                     st.session_state["trigger_email_dialog"] = True
-                    st.success("Verification code sent!")
+                    st.success(t("settings.email_dialog.code_sent_success"))
                     st.rerun()
                 else:
                     st.error(message)
 
     # STEP 2: Enter New Email
     elif step == "enter_new_email":
-        st.write(
-            "Enter the email address you'd like to use for your LearnPeak account."
-        )
+        st.write(t("settings.email_dialog.enter_new_prompt"))
         current_email = user.get("email", "")
         new_email = st.text_input(
-            "New email address",
+            t("settings.email_dialog.new_email_label"),
             value=st.session_state.get("settings_email_new", ""),
             key="settings_dialog_new_email",
             placeholder=current_email,
@@ -211,16 +242,15 @@ def dialog_email_flow():
         col1, col2 = st.columns(2)
         with col1:
             if st.button(
-                "Send verification code",
+                t("settings.email_dialog.send_code_btn"),
                 use_container_width=True,
                 type="primary",
+                key="send_new_email_code_btn",
             ):
                 if not new_email.strip():
-                    error_ph.error("Please enter a new email address.")
+                    error_ph.error(t("settings.email_dialog.empty_new_email"))
                 elif new_email.strip().lower() == current_email.lower():
-                    error_ph.error(
-                        "The new email must be different from your current email."
-                    )
+                    error_ph.error(t("settings.email_dialog.same_email"))
                 else:
                     ok, message = settings_service.send_new_email_verification(
                         user["uid"], current_email, new_email
@@ -236,7 +266,11 @@ def dialog_email_flow():
                     else:
                         error_ph.error(message)
         with col2:
-            if st.button("Back", use_container_width=True):
+            if st.button(
+                t("settings.email_dialog.back_btn"),
+                use_container_width=True,
+                key="back_to_current_email_btn",
+            ):
                 st.session_state["settings_email_step"] = "verify_current_email"
                 st.session_state["settings_email_code_sent"] = True
                 st.session_state["trigger_email_dialog"] = True
@@ -244,14 +278,15 @@ def dialog_email_flow():
 
     # STEP 3: Verify New Email
     elif step == "verify_new_email":
-        new_email = st.session_state.get("settings_email_new", user.get("email", ""))
-        st.write(f"A verification code was sent to: **{new_email}**")
-        st.caption("Enter the code to confirm your new email address.")
+        current_email = user.get("email", "")
+        new_email = st.session_state.get("settings_email_new", current_email)
+        st.write(t("settings.email_dialog.verify_new_prompt", email=new_email))
+        st.caption(t("settings.email_dialog.verify_new_caption"))
 
         code = st.text_input(
-            "Enter verification code",
+            t("settings.email_dialog.code_label"),
             key="settings_dialog_new_code",
-            placeholder="000000",
+            placeholder=t("settings.email_dialog.code_placeholder"),
         )
 
         # ---------------------------------------------------------
@@ -260,14 +295,18 @@ def dialog_email_flow():
 
         RESEND_COOLDOWN = 30
 
-        if st.button("\u00a0:blue[Resend Code]", type="tertiary"):
+        if st.button(
+            t("settings.email_dialog.resend"),
+            type="tertiary",
+            key="resend_new_email_code_btn",
+        ):
             last_sent = st.session_state.get("last_resend_time", 0)
             elapsed = time.time() - last_sent
 
             if elapsed < RESEND_COOLDOWN:
                 remaining = int(RESEND_COOLDOWN - elapsed)
                 st.toast(
-                    f"Please wait :red[{remaining}s] before requesting a new code.",
+                    t("settings.email_dialog.cooldown_toast", seconds=remaining),
                     icon="⏳",
                 )
             else:
@@ -276,7 +315,7 @@ def dialog_email_flow():
                     user["uid"], current_email, new_email
                 )
                 if ok:
-                    st.toast("Verification code resent!", icon="📩")
+                    st.toast(t("settings.email_dialog.resent_toast"), icon="📩")
                 else:
                     st.error(message)
 
@@ -285,12 +324,13 @@ def dialog_email_flow():
         col1, col2 = st.columns(2)
         with col1:
             if st.button(
-                "Verify and save email",
+                t("settings.email_dialog.verify_and_save_btn"),
                 use_container_width=True,
                 type="primary",
+                key="verify_and_save_new_email_btn",
             ):
                 if not code.strip():
-                    status_ph.error("Please enter the verification code.")
+                    status_ph.error(t("settings.email_dialog.empty_code"))
                 else:
                     ok, message = settings_service.verify_new_email(user["uid"], code)
                     if not ok:
@@ -308,13 +348,17 @@ def dialog_email_flow():
                             st.session_state["settings_email_code_sent"] = False
                             st.session_state["settings_email_current_verified"] = False
 
-                            status_ph.success("Email updated successfully!")
+                            status_ph.success(t("settings.email_dialog.email_updated"))
                             time.sleep(1)
                             st.rerun()
                         else:
                             status_ph.error(message)
         with col2:
-            if st.button("Back", use_container_width=True):
+            if st.button(
+                t("settings.email_dialog.back_btn"),
+                use_container_width=True,
+                key="back_to_new_email_btn",
+            ):
                 st.session_state["settings_email_step"] = "enter_new_email"
                 st.session_state["trigger_email_dialog"] = True
                 st.rerun()
@@ -324,85 +368,84 @@ def dialog_email_flow():
 # SETTINGS UI
 # ---------------------------------------------------------
 
-st.title("⚙️ Settings", anchor=False)
-st.caption("Manage your profile, account, and security settings.")
+st.title(t("settings.title"), anchor=False)
+st.caption(t("settings.caption"))
 
-info_tab, account_tab = st.tabs(["ℹ️ Info", "👤 Account"])
+info_tab, account_tab = st.tabs(
+    [t("settings.tabs.info"), t("settings.tabs.account")]
+)
 
 with info_tab:
     # --- PROFILE INFO SECTION ---
-    st.subheader("Profile info", icon="📋")
+    st.subheader(t("settings.profile.title"), icon="📋")
 
     with st.container(border=True):
-        country_options = list(COUNTRIES.keys())
-        current_country = user.get("country", "")
-        current_country_key = get_key_by_value(COUNTRIES, current_country)
+        current_country_code = user.get("country", "")
         country_index = (
-            country_options.index(current_country_key)
-            if current_country_key in country_options
+            COUNTRY_CODES.index(current_country_code)
+            if current_country_code in COUNTRY_CODES
             else 0
         )
-        country = st.selectbox(
-            "🌍 Country",
-            options=country_options,
+        selected_country_code = st.selectbox(
+            t("settings.profile.country"),
+            options=COUNTRY_CODES,
             index=country_index,
+            format_func=lambda code: t(f"countries.{code}"),
             key="settings_country",
-            placeholder="Choose your country",
+            placeholder=t("settings.profile.country_placeholder"),
         )
-        if current_country_key and country != current_country_key:
-            ok, message = save_info_field("country", COUNTRIES[country])
+        if current_country_code and selected_country_code != current_country_code:
+            ok, message = save_info_field("country", selected_country_code)
             if ok:
-                st.toast("Country saved.", icon="✅")
+                st.toast(t("settings.profile.country_saved"), icon="✅")
             else:
                 st.warning(message)
 
-        education_options = list(EDUCATION.keys())
-        current_education_value = user.get("education", "")
-        current_education_key = get_key_by_value(EDUCATION, current_education_value)
+        current_education_code = user.get("education", "")
         education_index = (
-            education_options.index(current_education_key)
-            if current_education_key in education_options
+            EDUCATION_CODES.index(current_education_code)
+            if current_education_code in EDUCATION_CODES
             else 0
         )
-        education = st.selectbox(
-            "🎓 Education System",
-            options=education_options,
+        selected_education_code = st.selectbox(
+            t("settings.profile.education"),
+            options=EDUCATION_CODES,
             index=education_index,
+            format_func=lambda code: t(f"education.{code}"),
             key="settings_education",
-            placeholder="Choose your education",
+            placeholder=t("settings.profile.education_placeholder"),
         )
-        if current_education_key and education != current_education_key:
-            ok, message = save_info_field("education", EDUCATION[education])
+        if current_education_code and selected_education_code != current_education_code:
+            ok, message = save_info_field("education", selected_education_code)
             if ok:
-                st.toast("Education system saved.", icon="✅")
+                st.toast(t("settings.profile.education_saved"), icon="✅")
             else:
                 st.warning(message)
 
-        grade_options = list(GRADES.keys())
-        current_grade_value = user.get("grade", "")
-        current_grade_key = get_key_by_value(GRADES, current_grade_value)
+        current_grade_code = user.get("grade", "")
         grade_index = (
-            grade_options.index(current_grade_key)
-            if current_grade_key in grade_options
+            GRADE_CODES.index(current_grade_code)
+            if current_grade_code in GRADE_CODES
             else 0
         )
-        grade = st.selectbox(
-            "Grade",
-            options=grade_options,
+        selected_grade_code = st.selectbox(
+            t("settings.profile.grade"),
+            options=GRADE_CODES,
             index=grade_index,
+            format_func=lambda code: t(f"grades.{code}"),
             key="settings_grade",
-            placeholder="Choose your grade",
+            placeholder=t("settings.profile.grade_placeholder"),
         )
-        if current_grade_key and grade != current_grade_key:
-            ok, message = save_info_field("grade", GRADES[grade])
+        if current_grade_code and selected_grade_code != current_grade_code:
+            ok, message = save_info_field("grade", selected_grade_code)
             if ok:
-                st.toast("Grade saved.", icon="✅")
+                st.toast(t("settings.profile.grade_saved"), icon="✅")
             else:
                 st.warning(message)
 
         language_codes = list(LANGUAGES.keys())
         st.selectbox(
-            "🌐 App Language",
+            t("settings.profile.language"),
             options=language_codes,
             index=language_codes.index(get_lang()),
             format_func=lambda code: LANGUAGES[code]["name"],  # العربية / English
@@ -412,24 +455,22 @@ with info_tab:
 
     # --- PREFERRED PUBLISHERS SECTION ---
 
-    user_grade = user.get("grade")
+    user_grade = user.get("grade") or GRADE_CODES[0]
     current_user_pubs = user.get("preferred_book_publishers", {})
 
     # Fetch available publishers for user's grade
-    with st.spinner("Loading..."):
+    with st.spinner(t("settings.publishers.loading")):
         available_pubs_node = (
             root_ref.child("available_publishers").child(user_grade).get() or {}
         )
 
-    all_subjects = GRADE_SUBJECTS[user_grade]
+    all_subjects = get_subject_codes_for_grade(user_grade)
 
-    st.markdown("### 📚 Preferred Publishers")
+    st.markdown(t("settings.publishers.title"))
 
     # Styled container for the section
     with st.container(border=True):
-        st.caption(
-            "Customize your preferred publisher for each subject to refine search results."
-        )
+        st.caption(t("settings.publishers.caption"))
 
         updated_publishers = {}
 
@@ -439,82 +480,83 @@ with info_tab:
         for idx, subject in enumerate(all_subjects):
             col = cols[idx % 2]
 
-            # Get raw code list from DB for this grade/subject, e.g., ["el-moasser", "el-emtihan"]
-            available_codes = available_pubs_node.get(subject, [])
-
-            # Map codes to UI labels for st.selectbox
-            reversed_book_pubs = {value: key for key, value in BOOK_PUBLISHERS.items()}
-
-            available_ui_labels = [
-                reversed_book_pubs[code]
-                for code in available_codes
-                if code in reversed_book_pubs
+            # Filter available publisher codes for this grade/subject
+            raw_available_codes = available_pubs_node.get(subject, [])
+            available_pub_codes = [
+                code for code in raw_available_codes if code in BOOK_PUBLISHER_CODES
             ]
 
-            # Determine current selected code and map to UI label default
             current_code = current_user_pubs.get(subject, "")
-            default_ui_label = reversed_book_pubs.get(current_code, None)
-
-            # Calculate default index
-            default_index = 0
-            if default_ui_label and default_ui_label in available_ui_labels:
-                default_index = available_ui_labels.index(default_ui_label)
+            default_index = (
+                available_pub_codes.index(current_code)
+                if current_code in available_pub_codes
+                else 0
+            )
 
             with col:
-                subject_display_name = get_key_by_value(SUBJECTS, subject)
+                subject_display_name = t(f"subjects.{subject}")
 
-                if available_ui_labels:
-                    selected_label = st.selectbox(
-                        label=f"{subject_display_name}",
-                        options=available_ui_labels,
+                if available_pub_codes:
+                    selected_pub_code = st.selectbox(
+                        label=subject_display_name,
+                        options=available_pub_codes,
                         index=default_index,
+                        format_func=lambda code: t(f"publishers.{code}"),
                         key=f"pub_select_{subject}",
                     )
-                    # Store converted code back
-                    updated_publishers[subject] = BOOK_PUBLISHERS[selected_label]
+                    updated_publishers[subject] = selected_pub_code
                 else:
                     st.text_input(
-                        label=f"{subject_display_name}",
-                        value="No publishers available",
+                        label=subject_display_name,
+                        value=t("settings.publishers.none_available"),
                         disabled=True,
                         key=f"pub_disabled_{subject}",
                     )
 
         " "
         if st.button(
-            "Save Preferred Publishers", type="primary", use_container_width=True
+            t("settings.publishers.save"),
+            type="primary",
+            use_container_width=True,
+            key="save_preferred_publishers_btn",
         ):
-            # Update user's preferred_book_publishers node directly
             root_ref.child(
-                f"users/{user["uid"]}/info/preferred_book_publishers"
+                f"users/{user['uid']}/info/preferred_book_publishers"
             ).update(updated_publishers)
-            # Apply the choice to this session too, not only to the database
             update_session_user(
                 "preferred_book_publishers",
                 {**current_user_pubs, **updated_publishers},
             )
-            st.toast("Publisher preferences updated successfully!", icon="✅")
+            st.toast(t("settings.publishers.saved"), icon="✅")
 
         "---"
-        st.caption("Can't find your book or publisher in the list?")
-        if st.button("🔍 Request Missing Book"):
+        st.caption(t("settings.publishers.missing_caption"))
+        if st.button(
+            t("settings.publishers.request_book"),
+            key="request_missing_book_btn",
+        ):
             st.switch_page("pages/more/added_books.py")
 
 with account_tab:
-    st.subheader("Account settings", icon="⚙️")
+    st.subheader(t("settings.account.title"), icon="⚙️")
 
     with st.container(border=True):
-        st.write("Manage how your LearnPeak account is identified and secured.")
+        st.write(t("settings.account.intro"))
 
         col1, col2 = st.columns([0.7, 0.3], vertical_alignment="bottom")
 
         col1.text_input(
-            "Email",
+            t("settings.account.email"),
             value=user.get("email", ""),
             disabled=True,
+            key="settings_email_display",
         )
 
-        if col2.button("✉️ Change email", use_container_width=True):
+        if col2.button(
+            t("settings.account.change_email"),
+            use_container_width=True,
+            key="open_change_email_btn",
+        ):
             st.session_state["settings_email_step"] = "verify_current_email"
             st.session_state["settings_email_code_sent"] = False
             st.session_state["trigger_email_dialog"] = True
@@ -528,7 +570,7 @@ with account_tab:
         " "
 
         username = st.text_input(
-            "Username",
+            t("settings.account.username"),
             value=user.get("username", ""),
             key="settings_username",
         )
@@ -536,25 +578,27 @@ with account_tab:
         if username != (user.get("username") or ""):
             ok, message = save_username_field(username)
             if ok:
-                st.toast("Username saved.", icon="✅")
+                st.toast(t("settings.account.username_saved"), icon="✅")
             else:
                 st.warning(message)
                 st.session_state["settings_username"] = user.get("username") or ""
 
-
-    st.subheader("⚠️ Danger zone")
+    st.subheader(t("settings.danger.title"))
 
     with st.container(border=True):
-        st.warning(
-            "Deleting your account permanently removes your profile and saved learning data."
-        )
+        st.warning(t("settings.danger.warning"))
 
-        if st.button("🗑️ Delete my account", use_container_width=True, type="primary"):
+        if st.button(
+            t("settings.danger.delete_btn"),
+            use_container_width=True,
+            type="primary",
+            key="delete_account_btn",
+        ):
             if st.session_state.get("confirm_delete_account"):
                 delete_user_account()
             else:
                 st.session_state["confirm_delete_account"] = True
-                st.warning("Press again to confirm permanent deletion.")
+                st.warning(t("settings.danger.confirm_warning"))
 
         if st.session_state.get("confirm_delete_account"):
-            st.caption("This action cannot be undone.")
+            st.caption(t("settings.danger.cannot_undo"))

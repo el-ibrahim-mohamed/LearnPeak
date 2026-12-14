@@ -298,5 +298,599 @@
       "interactive": "- ⚡ **Interactive & Active Learning:** Test your knowledge with instant AI-generated quizzes and bring complex concepts to life with immersive AR."
     },
     "footer": "Master your curriculum with AI-powered study tools built directly around your textbooks."
+  },
+  "countries": {
+    "egypt": "Egypt"
+  },
+  "education": {
+    "national": "🏫 National"
+  },
+  "grades": {
+    "prim1": "🎨 Primary 1",
+    "prim2": "🎨 Primary 2",
+    "prim3": "🎨 Primary 3",
+    "prim4": "🎒 Primary 4",
+    "prim5": "🎒 Primary 5",
+    "prim6": "🎒 Primary 6",
+    "prep1": "📓 Preparatory 1",
+    "prep2": "📓 Preparatory 2",
+    "prep3": "📓 Preparatory 3",
+    "your_grade": "Your Grade"
+  },
+  "subjects": {
+    "arabic": "📚 Arabic",
+    "english": "📖 English",
+    "math": "🔢 Math",
+    "science": "🔬 Science",
+    "social_studies": "🌍 Social Studies"
+  },
+  "publishers": {
+    "moe": "🏫 Ministry of Education",
+    "el-moasser": "📙 El-Moasser",
+    "el-emtihan": "📗 El-Emtihan",
+    "al-adwaa": "📘 Al-Adwaa",
+    "selah-el-telmeez": "📕 Selah El-Telmeez"
+  },
+  "settings": {
+    "page_title": "Settings - LearnPeak",
+    "sign_in_required": "Please sign in to manage your account settings.",
+    "title": "⚙️ Settings",
+    "caption": "Manage your profile, account, and security settings.",
+    "tabs": {
+      "info": "ℹ️ Info",
+      "account": "👤 Account"
+    },
+    "profile": {
+      "title": "Profile info",
+      "country": "🌍 Country",
+      "country_placeholder": "Choose your country",
+      "country_saved": "Country saved.",
+      "education": "🎓 Education System",
+      "education_placeholder": "Choose your education",
+      "education_saved": "Education system saved.",
+      "grade": "Grade",
+      "grade_placeholder": "Choose your grade",
+      "grade_saved": "Grade saved.",
+      "language": "🌐 App Language",
+      "language_saved": "Language saved."
+    },
+    "publishers": {
+      "loading": "Loading...",
+      "title": "### 📚 Preferred Publishers",
+      "caption": "Customize your preferred publisher for each subject to refine search results.",
+      "none_available": "No publishers available",
+      "save": "Save Preferred Publishers",
+      "saved": "Publisher preferences updated successfully!",
+      "missing_caption": "Can't find your book or publisher in the list?",
+      "request_book": "🔍 Request Missing Book"
+    },
+    "account": {
+      "title": "Account settings",
+      "intro": "Manage how your LearnPeak account is identified and secured.",
+      "email": "Email",
+      "change_email": "✉️ Change email",
+      "username": "Username",
+      "username_saved": "Username saved.",
+      "deleted": "Your account has been deleted."
+    },
+    "danger": {
+      "title": "⚠️ Danger zone",
+      "warning": "Deleting your account permanently removes your profile and saved learning data.",
+      "delete_btn": "🗑️ Delete my account",
+      "confirm_warning": "Press again to confirm permanent deletion.",
+      "cannot_undo": "This action cannot be undone."
+    },
+    "email_dialog": {
+      "title": "Change Email Address",
+      "verify_current_prompt": "We'll send a verification code to your current email: **{email}**",
+      "verify_current_caption": "This confirms your identity before we make any changes.",
+      "code_label": "Enter verification code",
+      "code_placeholder": "000000",
+      "resend": "\u00a0:blue[Resend Code]",
+      "cooldown_toast": "Please wait :red[{seconds}s] before requesting a new code.",
+      "resent_toast": "Verification code resent!",
+      "verify_code_btn": "Verify code",
+      "cancel_btn": "Cancel",
+      "send_code_btn": "Send verification code",
+      "code_sent_success": "Verification code sent!",
+      "enter_new_prompt": "Enter the email address you'd like to use for your LearnPeak account.",
+      "new_email_label": "New email address",
+      "empty_new_email": "Please enter a new email address.",
+      "same_email": "The new email must be different from your current email.",
+      "back_btn": "Back",
+      "verify_new_prompt": "A verification code was sent to: **{email}**",
+      "verify_new_caption": "Enter the code to confirm your new email address.",
+      "empty_code": "Please enter the verification code.",
+      "verify_and_save_btn": "Verify and save email",
+      "email_updated": "Email updated successfully!"
+    }
+  },
+  "chat_menu": {
+    "page_title": "Ask Your Book - LearnPeak",
+    "rag": {
+      "sidebar_title": "🧠 LearnPeak :blue[RAG] System",
+      "loading_system": "Loading LearnPeak RAG System...",
+      "importing_services": "Importing services..."
+    },
+    "rename_dialog": {
+      "title": "Rename this chat",
+      "placeholder": "New chat name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "empty_warning": "Chat name cannot be empty."
+    },
+    "sidebar": {
+      "no_chats_found": "No chats found. Create your first one!",
+      "sign_in_to_save": "Sign in to save your chats.",
+      "menu_btn": "Menu",
+      "new_chat_btn": "New chat",
+      "new_chat_help": "Ctrl + Shift + O",
+      "your_chats": "Your chats"
+    },
+    "info_dialog": {
+      "title": "Good to Know",
+      "disclaimer": ":red-badge[:material/smart_toy: AI Disclaimer]  \nLearnPeak uses AI and can make mistakes. Double-check important details.",
+      "limitations_title": "Small Limitations",
+      "limitations_caption": "A quick heads-up on a few current limitations in Ask Your Book:",
+      "limitations_body": ":blue-badge[:material/image: Diagrams & Images]  \nRight now, I can only read the :blue[**text**] from your book—not pictures or diagrams. If you have a question about a diagram, **snap a photo** and upload it directly in the chat!\n\n:orange-badge[:material/auto_stories: Revision Pages]  \nSome end-of-unit revision pages aren't available in the digital book files yet, so I might not see those questions.\n\n:violet-badge[:material/target: Focused Questions]  \nI work best on **specific** lessons or topics. Asking me to cover the whole book at once (like a full-book quiz) isn't supported yet.",
+      "tips_title": "Tips",
+      "tips_body": ":green-badge[:material/grading: Grading Answers]  \nWhen uploading your answers to be graded, mention a page number or choose filters for **best results**.",
+      "got_it": "Got it!"
+    },
+    "title": "📚 Choose your subject",
+    "banner_title": "Powered by Google Gemini's Latest AI Models",
+    "banner_subtitle": "Instantly query your exact school textbooks and curriculum with high precision.",
+    "guest": {
+      "sign_in_prompt": "Sign in to save your chats and personalize your experience.",
+      "sign_in": "Sign In",
+      "create_account": "Create Account"
+    }
+  },
+  "quizzes": {
+    "page_title": "Quiz Generation - LearnPeak",
+    "book_page": "📖 Book page {page}",
+    "choices_label": "Choices:",
+    "true_option": "True",
+    "false_option": "False",
+    "answer_placeholder": "Your Answer",
+    "ai_overview": "**AI Overview**: {overview}",
+    "title_parts": {
+      "quiz": "Quiz",
+      "questions": "Questions",
+      "custom_quiz": "Custom Quiz",
+      "custom_questions": "Custom Questions",
+      "unit_singular": "Unit",
+      "unit_plural": "Units",
+      "lesson_singular": "Lesson",
+      "lesson_plural": "Lessons"
+    },
+    "modes": {
+      "generate_label": "✨ Generate Quiz",
+      "generate_hint": "New questions written by AI",
+      "extract_label": "📄 Extract Questions",
+      "extract_hint": "Real questions from your book"
+    },
+    "builder": {
+      "title": "📝 Quiz Generation",
+      "textbook_sources": "📚 **Textbook Sources**",
+      "grade": "Grade",
+      "grade_placeholder": "Choose your grade",
+      "subject": "Subject",
+      "subject_placeholder": "Choose a subject",
+      "units": "Units",
+      "units_placeholder": "All",
+      "lessons": "Lessons",
+      "lessons_placeholder": "All",
+      "external_sources": "🔗 **External Sources**",
+      "tabs": {
+        "text": "📝 Text",
+        "audio": "🎧 Audio",
+        "video": "🎥 Video",
+        "files": "📕 Files",
+        "website": "🌐 Website"
+      },
+      "text_label": "**Text**",
+      "audio_label": "**Audio**",
+      "videos_label": "**Videos**",
+      "youtube_title": "**YouTube Videos**",
+      "number_label": "Number",
+      "youtube_item": "YouTube Video {index}",
+      "youtube_placeholder": "Video URL",
+      "files_label": "**Files**",
+      "websites_title": "**Websites**",
+      "website_item": "Website {index}",
+      "website_placeholder": "Website URL",
+      "multiple_sources_info": "You can provide more than one source.",
+      "num_questions": "**Number of Questions :red[*]**",
+      "num_questions_extract_help": "The maximum. You get fewer if your book has fewer suitable questions.",
+      "difficulty_label": "**Difficulty :red[*]**",
+      "difficulty_aria": "**Difficulty**",
+      "difficulties": {
+        "Auto": "Auto",
+        "Very Easy": "Very Easy",
+        "Easy": "Easy",
+        "Medium": "Medium",
+        "Hard": "Hard",
+        "Very Hard": "Very Hard"
+      },
+      "custom_instructions": "**Custom instructions**",
+      "custom_instructions_placeholder": "e.g. Limit the quiz to this part",
+      "generate_btn": "Generate Quiz",
+      "extract_btn": "Extract Questions",
+      "finding_pages": "Finding the questions pages...",
+      "no_question_pages": "No questions pages were found in your book for the selected units and lessons. Try different ones.",
+      "picking_questions": "Picking questions from your book...",
+      "extract_error": "{error} Try other units or lessons.",
+      "fewer_questions_toast": "Found {found} suitable questions (you asked for {requested}).",
+      "preparing_sources": "Preparing your sources...",
+      "no_book_content_base": "No textbook content was found for the selected filters.",
+      "no_book_content_external": " Using your external sources only.",
+      "no_book_content_add_source": " Add an external source or change the filters.",
+      "generating_quiz": "Generating your Quiz..."
+    },
+    "active": {
+      "quiz_title": "📃 Quiz - :blue[{title}]",
+      "end_quiz_btn": "End Quiz",
+      "end_quiz_dialog_title": "End Quiz",
+      "end_quiz_confirm": "**Are you sure you want to end this quiz?**",
+      "end_quiz_unsaved_info": "Your answers will not be saved!",
+      "no_btn": "No",
+      "yes_btn": "Yes",
+      "submit_btn": "Submit",
+      "uncompleted_title": "Uncompleted Answers",
+      "submit_confirm": "**Are you sure you want to submit the quiz?**",
+      "empty_answers_info": "Some answer fields are empty",
+      "grading_spinner": "Grading your Quiz...",
+      "sign_in_dialog_title": "Get Started",
+      "sign_in_save_info": "Sign In to start saving your history!",
+      "sign_in_btn": "Sign In",
+      "create_account_btn": "Create Account"
+    },
+    "graded": {
+      "title": "💯 Quiz Grading - {title}",
+      "generate_new_btn": "Generate A New Quiz",
+      "retake_btn": "Retake The Quiz"
+    },
+    "sidebar": {
+      "title": "📝 Quizzes",
+      "new_quiz_btn": "New quiz",
+      "your_quizzes": "Your quizzes",
+      "sign_in_to_save": "Sign in to save your quizzes.",
+      "no_quizzes": "No quizzes found. Create your first one!",
+      "rename_btn": "Rename",
+      "delete_btn": "Delete",
+      "rename_dialog_title": "Rename this quiz",
+      "rename_placeholder": "New quiz name",
+      "save_btn": "Save",
+      "cancel_btn": "Cancel",
+      "empty_name_warning": "Quiz name cannot be empty."
+    }
+  },
+  "categories": {
+    "external_book": "📙 External Book",
+    "assessments_book": "📝 Assessment Book"
+  },
+  "signin": {
+    "page_title": "Sign In - LearnPeak",
+    "nav": {
+      "back": "Back",
+      "reset": "Reset"
+    },
+    "common": {
+      "continue_btn": "Continue",
+      "error_prefix": "❌ {message}"
+    },
+    "method": {
+      "title": "👋 Welcome Back",
+      "continue_email": "**Continue with Email**",
+      "continue_google": "**Continue with Google**",
+      "no_account_signup": "**Don't have an account? :blue[Sign Up]**"
+    },
+    "email": {
+      "title": "Create your account",
+      "subtitle": "Enter your email address to continue.",
+      "label": "Email",
+      "placeholder": "Enter your email",
+      "required": "❌ Email required",
+      "not_registered": "This email is not registered.",
+      "sending_code": "Sending code...",
+      "signup_offer": "New here? :blue[Create an account to get started.]"
+    },
+    "verify": {
+      "title": "Verify your email",
+      "subtitle": "We sent a 6-digit verification code to<br><b>{email}</b>",
+      "code_label": "Verification code",
+      "code_placeholder": "Enter the 6-digit code",
+      "code_required": "❌ Verification code required",
+      "success": "Login successful. Good to see you!",
+      "resend_btn": "\u00a0:blue[Resend Code]",
+      "cooldown_toast": "Please wait :red[{seconds}s] before requesting a new code.",
+      "resent_toast": "Verification code sent!"
+    },
+    "forgot": {
+      "email_title": "🔑 Reset Password",
+      "id_label": "Email or Username",
+      "id_placeholder": "Email or Username",
+      "id_required": "❌ Please enter your email or username.",
+      "send_code_btn": "Send Reset Code",
+      "generic_sent": "✅ If this account exists, you'll receive a reset code via email",
+      "back_to_signin": "🔙 Back to Sign In",
+      "back_btn": "🔙 Back",
+      "otp_title": "✨ Verify Code",
+      "otp_prompt": "##### Enter the 6-digit code sent to your email.",
+      "otp_label": "Reset Code",
+      "otp_placeholder": "000000",
+      "verify_code_btn": "Verify Code",
+      "otp_invalid_length": "❌ Please enter a 6-digit code",
+      "otp_invalid": "❌ Invalid OTP",
+      "reset_title": "🔐 Create New Password",
+      "new_password_label": "New Password",
+      "new_password_placeholder": "Enter your new password",
+      "confirm_password_label": "Confirm Password",
+      "confirm_password_placeholder": "Confirm your new password",
+      "reset_password_btn": "Reset Password",
+      "password_mismatch": "❌ Passwords do not match",
+      "reset_success": "✅ Password reset successful!",
+      "reset_failed": "❌ Failed to reset password"
+    }
+  },
+  "signup": {
+    "page_title": "Sign Up - LearnPeak",
+    "nav": {
+      "back": "Back",
+      "reset": "Reset"
+    },
+    "common": {
+      "continue_btn": "Continue",
+      "error_prefix": "❌ {message}"
+    },
+    "method": {
+      "title": "👋 Welcome to LearnPeak",
+      "subtitle": "&emsp;Ready for your personal study space? Let's get you set up in under a minute!",
+      "continue_email": "Continue with Email",
+      "continue_google": "Continue with Google",
+      "have_account_signin": "Already have an account?&thinsp; :blue[Sign in]"
+    },
+    "email": {
+      "title": "Create your account",
+      "subtitle": "Enter your email address to continue.",
+      "label": "Email",
+      "placeholder": "Enter your email",
+      "sending_code": "Sending code..."
+    },
+    "verify": {
+      "title": "Verify your email",
+      "subtitle": "We sent a 6-digit verification code to<br><b>{email}</b>",
+      "code_label": "Verification code",
+      "code_placeholder": "Enter the 6-digit code",
+      "code_required": "❌ Verification code required",
+      "resend_btn": "\u00a0:blue[Resend Code]",
+      "cooldown_toast": "Please wait :red[{seconds}s] before requesting a new code.",
+      "resent_toast": "Verification code sent!"
+    },
+    "username": {
+      "title": "Choose a Username",
+      "subtitle": "This is how you'll be identified on LearnPeak.",
+      "label": "Username",
+      "placeholder": "Choose a username",
+      "rule_length": "At least 4 characters",
+      "rule_chars": "Letters, numbers, and underscores only"
+    },
+    "info": {
+      "title": "Tell us about yourself",
+      "subtitle": "Enter some basic information to personalize your LearnPeak experience.",
+      "full_name_label": "Full name",
+      "full_name_placeholder": "Enter your full name",
+      "country_label": "🌍 Country",
+      "country_placeholder": "Choose your country",
+      "education_label": "🎓 Education System",
+      "education_placeholder": "Choose your educational system",
+      "grade_label": "Grade",
+      "grade_placeholder": "Choose your grade",
+      "create_account_btn": "Create account",
+      "full_name_required": "Full name required",
+      "country_required": "Country required",
+      "education_required": "Education system required",
+      "grade_required": "Grade required",
+      "create_failed": "Something went wrong while creating your account.",
+      "error_detail": "Signup error: {error}"
+    },
+    "success": {
+      "title": "Account created! 🎉",
+      "subtitle": "Your account has been created successfully.\nThank you for joining LearnPeak 💙."
+    }
+  },
+  "chat": {
+    "page_title": "Ask Your Book - LearnPeak",
+    "welcome_header": "How can I help you today?",
+    "uploading_files": "Uploading files...",
+    "could_not_read": "Could not read: {files}",
+    "rag": {
+      "sidebar_title": "🧠 LearnPeak :blue[RAG] System",
+      "loading_system": "Loading LearnPeak RAG System...",
+      "importing_services": "Importing services..."
+    },
+    "sidebar": {
+      "menu_btn": "Menu",
+      "new_chat_btn": "New chat",
+      "your_chats": "Your chats",
+      "no_chats": "No chats found. Create your first one!",
+      "sign_in_to_save": "Sign in to save your chats.",
+      "rename_dialog_title": "Rename this chat",
+      "rename_label": "New chat name",
+      "save_btn": "Save",
+      "cancel_btn": "Cancel",
+      "empty_name_warning": "Chat name cannot be empty.",
+      "rename_btn": "Rename",
+      "delete_btn": "Delete"
+    },
+    "info_dialog": {
+      "title": "Good to Know",
+      "disclaimer": ":red-badge[:material/smart_toy: AI Disclaimer]  \nLearnPeak uses AI and can make mistakes. Double-check important details.",
+      "limitations_title": "Small Limitations",
+      "limitations_caption": "A quick heads-up on a few current limitations in Ask Your Book:",
+      "limitations_body": ":blue-badge[:material/image: Diagrams & Images]  \nRight now, I can only read the :blue[**text**] from your book—not pictures or diagrams. If you have a question about a diagram, **snap a photo** and upload it directly in the chat!\n\n:orange-badge[:material/auto_stories: Revision Pages]  \nSome end-of-unit revision pages aren't available in the digital book files yet, so I might not see those questions.\n\n:violet-badge[:material/target: Focused Questions]  \nI work best on **specific** lessons or topics. Asking me to cover the whole book at once (like a full-book quiz) isn't supported yet.",
+      "tips_title": "Tips",
+      "tips_body": ":green-badge[:material/grading: Grading Answers]  \nWhen uploading your answers to be graded, mention a page number or choose filters for **best results**.",
+      "got_it_btn": "Got it!"
+    },
+    "book_contents": {
+      "title": "Book Contents",
+      "default_grade": "Grade",
+      "default_subject": "Subject",
+      "caption": "Reference structure based on LearnPeak's default external book for your selected grade and subject.",
+      "no_structure": "No book structure is available yet for this grade and subject.",
+      "close_btn": "Close",
+      "unit_fallback": "Unit {num}",
+      "unit_heading": "Unit {num} — {title}",
+      "no_lessons": "No lessons listed under this unit.",
+      "lesson_fallback": "Lesson {num}",
+      "lesson_badge": "Lesson {num}",
+      "tip": "Tip: Pick the Unit and Lesson numbers in the filter menu to narrow answers."
+    },
+    "attachments": {
+      "default_name": "Attachment"
+    },
+    "status": {
+      "thinking": "Thinking...",
+      "done": "Done",
+      "failed": "Could not complete response",
+      "no_thinking": "No thinking was used here."
+    },
+    "filters": {
+      "popover_help": "Apply filters to get better results",
+      "grade_label": "🎓 Grade",
+      "subject_label": "📚 Subject",
+      "category_label": "🏷️ Category",
+      "book_contents_help": "View book contents (units & lessons)",
+      "unit_label": "📌 Unit",
+      "lesson_label": "📝 Lesson",
+      "all_option": "All",
+      "unit_scope": "Unit {num}",
+      "lesson_scope": "Lesson {num}"
+    },
+    "input": {
+      "placeholder": "Ask something..."
+    },
+    "errors": {
+      "generic": "An error occurred while generating your response. Please try again later or reload the app.",
+      "empty_response": "The model returned an empty response",
+      "unsaved_warning": "Your answer is ready, but it may not have been saved to your chat history."
+    }
+  },
+  "books_library": {
+    "page_title": "Books Library — LearnPeak",
+    "title": "📚 Books Library",
+    "caption": "Filter by grade, subject, category, or publisher — your filter URL is ready to share.",
+    "no_data_file": "No books found in `data/books_library.json`.",
+    "no_matches": "No books match the selected filters.",
+    "count_singular": "**{count}** book found",
+    "count_plural": "**{count}** books found",
+    "filters": {
+      "all": "All",
+      "grade": "Grade",
+      "subject": "Subject",
+      "category": "Category",
+      "publisher": "Publisher",
+      "reset_btn": "Reset"
+    },
+    "category_singular": {
+      "assessments_book": "Assessment Book",
+      "external_book": "External Book",
+      "school_book": "School Book"
+    },
+    "sources": {
+      "google_drive": "Google Drive",
+      "direct_pdf": "Direct PDF",
+      "archive_org": "Archive.org",
+      "telegram": "Telegram",
+      "unavailable": "Unavailable"
+    },
+    "card": {
+      "open_book_btn": "Open Book"
+    },
+    "pagination": {
+      "previous": "← Previous",
+      "next": "Next →",
+      "page_of": "Page <b>{current}</b> of <b>{total}</b>"
+    },
+    "items": {
+      "grade": {
+        "prim1": "Primary 1",
+        "prim2": "Primary 2",
+        "prim3": "Primary 3",
+        "prim4": "Primary 4",
+        "prim5": "Primary 5",
+        "prim6": "Primary 6",
+        "prep1": "Preparatory 1",
+        "prep2": "Preparatory 2",
+        "prep3": "Preparatory 3"
+      },
+      "subject": {
+        "arabic": "Arabic",
+        "english": "English",
+        "math_ar": "Maths (Arabic)",
+        "math_en": "Math (English)",
+        "olom": "Science (Arabic)",
+        "science": "Science (English)",
+        "social_studies": "Social Studies",
+        "connect_plus": "Connect Plus",
+        "hello_plus": "Hello Plus",
+        "french": "French",
+        "german": "German",
+        "ict": "ICT",
+        "religion": "Islamic Education"
+      },
+      "publisher": {
+        "al_adwaa": "Al-Adwaa",
+        "el_emtehan": "El-Emtehan",
+        "el_moasser": "El-Moasser",
+        "selah_el_telmeez": "Selah El-Telmeez",
+        "gem": "Gem",
+        "moe": "Ministry of Education (MOE)",
+        "bit_by_bit": "Bit by Bit",
+        "bravo": "Bravo",
+        "el_abrar": "El-Abrar",
+        "el_baher": "El-Baher",
+        "el_faez": "El-Faez",
+        "el_ostaz": "El-Ostaz",
+        "el_shater": "El-Shater",
+        "el_tasis_el_salim": "El-Tasis El-Salim",
+        "global": "Global",
+        "pony": "Pony",
+        "qatr_elnada": "Qatr El-Nada",
+        "sinbad": "Sinbad",
+        "step_ahead": "Step Ahead"
+      },
+      "category": {
+        "assessments_book": "Assessment Books",
+        "external_book": "External Books",
+        "school_book": "School Books"
+      }
+    }
+  },
+  "display_book": {
+    "page_title": "Book Viewer — LearnPeak",
+    "back_to_library": "← Back to Library",
+    "no_book_selected": "No book was selected. Please pick a book from the library.",
+    "book_not_found": "Book not found. It may have been moved or removed.",
+    "sources": {
+      "google_drive": "Google Drive",
+      "direct_pdf_info": "Direct PDF file available below.",
+      "archive_org": "Archive.org",
+      "archive_no_embed": "Embed preview unavailable for this Archive link — use the button below.",
+      "telegram_info": "Google Drive and Archive unavailable — Telegram fallback link.",
+      "no_link": "No preview or download link is available for this book."
+    },
+    "actions": {
+      "open_drive": "Open in Google Drive",
+      "open_pdf": "Open / Download PDF",
+      "download_archive": "Download from Archive.org",
+      "download_telegram": "Download from Telegram"
+    },
+    "share": {
+      "caption": "Share filtered Books Library link for this book:",
+      "open_filtered_link": "Open Filtered Library Link"
+    }
   }
 }

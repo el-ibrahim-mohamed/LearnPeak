@@ -29,8 +29,8 @@ LANGUAGES = {
     "en": {"name": "English", "dir": "ltr"},
 }
 
-DEFAULT_LANG = "ar"  # Primary language (required by the competition)
-FALLBACK_LANG = "en"  # Used when a key is missing in the current language
+DEFAULT_LANG = "en"  # Primary language (required by the competition)
+FALLBACK_LANG = "ar"  # Used when a key is missing in the current language
 
 LANG_STATE_KEY = "app_lang"
 PSEUDO_STATE_KEY = "i18n_pseudo"  # Debug mode: wraps every translated text in ⟦ ⟧
@@ -187,39 +187,34 @@ def apply_direction() -> None:
     st.html(
         """
         <style>
-        [data-testid="stAppViewContainer"] {
+        /* Keep the outer app shell and sidebar geometry in LTR so Streamlit's
+           sidebar open/close animation and margins don't break */
+        [data-testid="stApp"],
+        [data-testid="stSidebar"] {
+            direction: ltr;
+        }
+
+        /* Apply RTL to main content and text inside the sidebar */
+        [data-testid="stMainBlockContainer"],
+        [data-testid="stSidebarContent"] {
             direction: rtl;
         }
 
-        /* Lists: Streamlit hardcodes text-align: left on them, so the bullet sat on
-           the right while the text stayed on the left. Follow the container's
-           alignment (right by default, or whatever text_alignment asked for). */
+        /* Restore normal horizontal breathing room on the main container */
+        [data-testid="stMainBlockContainer"] {
+            padding-left: 2rem;
+            padding-right: 2rem;
+        }
+
+        /* Lists: follow container alignment and indent from the right */
         [data-testid="stMarkdownContainer"] :is(ul, ol, li) {
             text-align: inherit;
         }
-        /* Streamlit indents list items with a physical margin-left/padding-left
-           (also what makes nested lists indent); mirror it so the marker has room
-           on the right and nested lists indent from the right. */
         [data-testid="stMarkdownContainer"] li {
             margin-left: 0;
             margin-right: 1.15rem;
             padding-left: 0;
             padding-right: 0.3rem;
-        }
-
-        /* Header: Streamlit spaces the toolbar with physical margins that do not
-           flip in RTL (buttons ended up 2px from the screen edge). Mirror them. */
-        [data-testid="stToolbar"] div:has(> [data-testid="stToolbarActions"]) {
-            margin-left: 16px;
-            margin-right: auto;
-        }
-        [data-testid="stToolbar"] div:has(> [data-testid="stExpandSidebarButton"]) {
-            margin-left: 0;
-            margin-right: 16px;
-        }
-        [data-testid="stTopNav"] div:has(> [data-testid="stTopNavLinkContainer"]) {
-            margin-right: 0;
-            margin-left: 4px;
         }
 
         /* Code and math always stay left-to-right */

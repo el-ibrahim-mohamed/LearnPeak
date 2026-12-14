@@ -25,8 +25,10 @@ PAGES_MAPPING = {
 # ==========================================
 
 COUNTRIES = {"Egypt": "egypt"}
+COUNTRY_CODES = list(COUNTRIES.values())
 
 EDUCATION = {"🏫 National": "national"}
+EDUCATION_CODES = list(EDUCATION.values())
 
 GRADES = {
     "🎨 Primary 1": "prim1",
@@ -39,6 +41,7 @@ GRADES = {
     "📓 Preparatory 2": "prep2",
     "📓 Preparatory 3": "prep3",
 }
+GRADE_CODES = list(GRADES.values())
 
 SUBJECTS = {
     "📚 Arabic": "arabic",
@@ -47,6 +50,7 @@ SUBJECTS = {
     "🔬 Science": "science",
     "🌍 Social Studies": "social_studies",
 }
+SUBJECT_CODES = list(SUBJECTS.values())
 
 GRADE_SUBJECTS = {
     "prim1": ["arabic", "english", "math"],
@@ -67,6 +71,7 @@ BOOK_PUBLISHERS = {
     "📘 Al-Adwaa": "al-adwaa",
     "📕 Selah El-Telmeez": "selah-el-telmeez",
 }
+BOOK_PUBLISHER_CODES = list(BOOK_PUBLISHERS.values())
 
 UNIT_OPTIONS = [1, 2, 3, 4]
 
@@ -175,8 +180,6 @@ GEMINI_LITE_FIRST = [
 
 EMBEDDING_VECTOR_SIZE = 384
 
-# Minimum similarity for a chunk to count as relevant. E5 scores sit roughly
-# between 0.7 and 1.0, so check the "[Search] scores" log lines when tuning.
 RAG_SCORE_THRESHOLD = 0.75
 
 # ==========================================
@@ -242,6 +245,11 @@ ALL_CATEGORIES = {
 # ==========================================
 # UTILITY FUNCTIONS
 # ==========================================
+
+
+def get_subject_codes_for_grade(grade_code: str) -> list[str]:
+    """Returns subject codes allowed for a specific grade code."""
+    return GRADE_SUBJECTS.get(grade_code, [])
 
 
 def get_subjects_for_grade(grade_key: str) -> dict:

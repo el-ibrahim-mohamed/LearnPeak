@@ -298,5 +298,599 @@
       "interactive": "- ⚡ **تعلّم تفاعلي ونشط:** اختبر معلوماتك باختبارات فورية يولّدها الذكاء الاصطناعي، وأحيِ المفاهيم المعقدة بتجارب الواقع المعزز الغامرة."
     },
     "footer": "أتقن منهجك الدراسي بأدوات دراسة مدعومة بالذكاء الاصطناعي مبنية مباشرة حول كتبك الدراسية."
+  },
+  "countries": {
+    "egypt": "مصر"
+  },
+  "education": {
+    "national": "🏫 النظام الوطني"
+  },
+  "grades": {
+    "prim1": "🎨 الأول الابتدائي",
+    "prim2": "🎨 الثاني الابتدائي",
+    "prim3": "🎨 الثالث الابتدائي",
+    "prim4": "🎒 الرابع الابتدائي",
+    "prim5": "🎒 الخامس الابتدائي",
+    "prim6": "🎒 السادس الابتدائي",
+    "prep1": "📓 الأول الإعدادي",
+    "prep2": "📓 الثاني الإعدادي",
+    "prep3": "📓 الثالث الإعدادي",
+    "your_grade": "صفك الدراسي"
+  },
+  "subjects": {
+    "arabic": "📚 اللغة العربية",
+    "english": "📖 اللغة الإنجليزية",
+    "math": "🔢 الرياضيات",
+    "science": "🔬 العلوم",
+    "social_studies": "🌍 الدراسات الاجتماعية"
+  },
+  "publishers": {
+    "moe": "🏫 وزارة التربية والتعليم",
+    "el-moasser": "📙 المعاصر",
+    "el-emtihan": "📗 الامتحان",
+    "al-adwaa": "📘 الأضواء",
+    "selah-el-telmeez": "📕 سلاح التلميذ"
+  },
+  "settings": {
+    "page_title": "الإعدادات - LearnPeak",
+    "sign_in_required": "يرجى تسجيل الدخول لإدارة إعدادات حسابك.",
+    "title": "⚙️ الإعدادات",
+    "caption": "إدارة إعدادات الملف الشخصي والحساب والأمان.",
+    "tabs": {
+      "info": "ℹ️ البيانات",
+      "account": "👤 الحساب"
+    },
+    "profile": {
+      "title": "بيانات الملف الشخصي",
+      "country": "🌍 الدولة",
+      "country_placeholder": "اختر دولتك",
+      "country_saved": "تم حفظ الدولة.",
+      "education": "🎓 النظام التعليمي",
+      "education_placeholder": "اختر نظامك التعليمي",
+      "education_saved": "تم حفظ النظام التعليمي.",
+      "grade": "الصف الدراسي",
+      "grade_placeholder": "اختر صفك الدراسي",
+      "grade_saved": "تم حفظ الصف الدراسي.",
+      "language": "🌐 لغة التطبيق",
+      "language_saved": "تم حفظ اللغة."
+    },
+    "publishers": {
+      "loading": "جارٍ التحميل...",
+      "title": "### 📚 دور النشر المفضلة",
+      "caption": "خصّص دار النشر المفضلة لكل مادة لتحسين نتائج البحث.",
+      "none_available": "لا توجد دور نشر متاحة",
+      "save": "حفظ دور النشر المفضلة",
+      "saved": "تم تحديث تفضيلات دور النشر بنجاح!",
+      "missing_caption": "لا تجد كتابك أو دار النشر في القائمة؟",
+      "request_book": "🔍 طلب كتاب غير موجود"
+    },
+    "account": {
+      "title": "إعدادات الحساب",
+      "intro": "إدارة كيفية تعريف حسابك في LearnPeak وتأمينه.",
+      "email": "البريد الإلكتروني",
+      "change_email": "✉️ تغيير البريد الإلكتروني",
+      "username": "اسم المستخدم",
+      "username_saved": "تم حفظ اسم المستخدم.",
+      "deleted": "تم حذف حسابك."
+    },
+    "danger": {
+      "title": "⚠️ منطقة الخطر",
+      "warning": "حذف حسابك يزيل ملفك الشخصي وبياناتك التعليمية المحفوظة نهائيًا.",
+      "delete_btn": "🗑️ حذف حسابي",
+      "confirm_warning": "اضغط مرة أخرى لتأكيد الحذف النهائي.",
+      "cannot_undo": "لا يمكن التراجع عن هذا الإجراء."
+    },
+    "email_dialog": {
+      "title": "تغيير البريد الإلكتروني",
+      "verify_current_prompt": "سنرسل رمز تحقق إلى بريدك الإلكتروني الحالي: **{email}**",
+      "verify_current_caption": "يؤكد ذلك هويتك قبل إجراء أي تغييرات.",
+      "code_label": "أدخل رمز التحقق",
+      "code_placeholder": "000000",
+      "resend": "\u00a0:blue[إعادة إرسال الرمز]",
+      "cooldown_toast": "يرجى الانتظار :red[{seconds}ث] قبل طلب رمز جديد.",
+      "resent_toast": "تمت إعادة إرسال رمز التحقق!",
+      "verify_code_btn": "تحقق من الرمز",
+      "cancel_btn": "إلغاء",
+      "send_code_btn": "إرسال رمز التحقق",
+      "code_sent_success": "تم إرسال رمز التحقق!",
+      "enter_new_prompt": "أدخل عنوان البريد الإلكتروني الذي تود استخدامه لحسابك في LearnPeak.",
+      "new_email_label": "عنوان البريد الإلكتروني الجديد",
+      "empty_new_email": "يرجى إدخال عنوان بريد إلكتروني جديد.",
+      "same_email": "يجب أن يختلف البريد الإلكتروني الجديد عن بريدك الحالي.",
+      "back_btn": "رجوع",
+      "verify_new_prompt": "تم إرسال رمز تحقق إلى: **{email}**",
+      "verify_new_caption": "أدخل الرمز لتأكيد عنوان بريدك الإلكتروني الجديد.",
+      "empty_code": "يرجى إدخال رمز التحقق.",
+      "verify_and_save_btn": "تحقق واحفظ البريد الإلكتروني",
+      "email_updated": "تم تحديث البريد الإلكتروني بنجاح!"
+    }
+  },
+  "chat_menu": {
+    "page_title": "اسأل كتابك - LearnPeak",
+    "rag": {
+      "sidebar_title": "🧠 نظام :blue[RAG] في LearnPeak",
+      "loading_system": "جارٍ تحميل نظام RAG في LearnPeak...",
+      "importing_services": "جارٍ استيراد الخدمات..."
+    },
+    "rename_dialog": {
+      "title": "إعادة تسمية هذه المحادثة",
+      "placeholder": "اسم المحادثة الجديد",
+      "save": "حفظ",
+      "cancel": "إلغاء",
+      "empty_warning": "لا يمكن أن يكون اسم المحادثة فارغًا."
+    },
+    "sidebar": {
+      "no_chats_found": "لا توجد محادثات بعد. أنشئ أول محادثة لك!",
+      "sign_in_to_save": "سجّل الدخول لحفظ محادثاتك.",
+      "menu_btn": "القائمة",
+      "new_chat_btn": "محادثة جديدة",
+      "new_chat_help": "Ctrl + Shift + O",
+      "your_chats": "محادثاتك"
+    },
+    "info_dialog": {
+      "title": "معلومات مفيدة",
+      "disclaimer": ":red-badge[:material/smart_toy: تنويه الذكاء الاصطناعي]  \nيستخدم LearnPeak الذكاء الاصطناعي وقد يرتكب أخطاءً. تحقق من التفاصيل المهمة.",
+      "limitations_title": "قيود بسيطة",
+      "limitations_caption": "تنويه سريع حول بعض القيود الحالية في «اسأل كتابك»:",
+      "limitations_body": ":blue-badge[:material/image: الرسوم التوضيحية والصور]  \nحاليًا، يمكنني قراءة **النص** فقط من كتابك وليس الصور أو الرسوم التوضيحية. إذا كان لديك سؤال حول رسم توضيحي، **التقط صورة** وارفعها مباشرةً في المحادثة!\n\n:orange-badge[:material/auto_stories: صفحات المراجعة]  \nبعض صفحات المراجعة في نهاية الوحدات غير متوفرة في ملفات الكتب الرقمية بعد، لذلك قد لا أرى تلك الأسئلة.\n\n:violet-badge[:material/target: الأسئلة المحددة]  \nأعمل بأفضل شكل مع الدروس أو الموضوعات **المحددة**. طلب تغطية الكتاب كاملًا دفعة واحدة (مثل اختبار للكتاب كاملًا) غير مدعوم حاليًا.",
+      "tips_title": "نصائح",
+      "tips_body": ":green-badge[:material/grading: تصحيح الإجابات]  \nعند رفع إجاباتك لتصحيحها، اذكر رقم الصفحة أو اختر الفلاتر للحصول على **أفضل النتائج**.",
+      "got_it": "فهمت!"
+    },
+    "title": "📚 اختر مادتك الدراسية",
+    "banner_title": "مدعوم بأحدث نماذج Google Gemini للذكاء الاصطناعي",
+    "banner_subtitle": "استعلم فورًا عن كتبك المدرسية ومنهجك الدراسي بدقة عالية.",
+    "guest": {
+      "sign_in_prompt": "سجّل الدخول لحفظ محادثاتك وتخصيص تجربتك.",
+      "sign_in": "تسجيل الدخول",
+      "create_account": "إنشاء حساب"
+    }
+  },
+  "quizzes": {
+    "page_title": "توليد الاختبارات - LearnPeak",
+    "book_page": "📖 صفحة الكتاب {page}",
+    "choices_label": "الاختيارات:",
+    "true_option": "صح",
+    "false_option": "خطأ",
+    "answer_placeholder": "إجابتك",
+    "ai_overview": "**ملخص الذكاء الاصطناعي**: {overview}",
+    "title_parts": {
+      "quiz": "اختبار",
+      "questions": "أسئلة",
+      "custom_quiz": "اختبار مخصص",
+      "custom_questions": "أسئلة مخصصة",
+      "unit_singular": "الوحدة",
+      "unit_plural": "الوحدات",
+      "lesson_singular": "الدرس",
+      "lesson_plural": "الدروس"
+    },
+    "modes": {
+      "generate_label": "✨ توليد اختبار",
+      "generate_hint": "أسئلة جديدة يكتبها الذكاء الاصطناعي",
+      "extract_label": "📄 استخراج الأسئلة",
+      "extract_hint": "أسئلة حقيقية من كتابك الدراسي"
+    },
+    "builder": {
+      "title": "📝 توليد الاختبارات",
+      "textbook_sources": "📚 **مصادر الكتاب الدراسي**",
+      "grade": "الصف الدراسي",
+      "grade_placeholder": "اختر صفك الدراسي",
+      "subject": "المادة",
+      "subject_placeholder": "اختر مادة",
+      "units": "الوحدات",
+      "units_placeholder": "الكل",
+      "lessons": "الدروس",
+      "lessons_placeholder": "الكل",
+      "external_sources": "🔗 **مصادر خارجية**",
+      "tabs": {
+        "text": "📝 نص",
+        "audio": "🎧 صوت",
+        "video": "🎥 فيديو",
+        "files": "📕 ملفات",
+        "website": "🌐 موقع إلكتروني"
+      },
+      "text_label": "**النص**",
+      "audio_label": "**الملفات الصوتية**",
+      "videos_label": "**مقاطع الفيديو**",
+      "youtube_title": "**فيديوهات يوتيوب**",
+      "number_label": "العدد",
+      "youtube_item": "فيديو يوتيوب {index}",
+      "youtube_placeholder": "رابط الفيديو",
+      "files_label": "**الملفات**",
+      "websites_title": "**المواقع الإلكترونية**",
+      "website_item": "موقع إلكتروني {index}",
+      "website_placeholder": "رابط الموقع",
+      "multiple_sources_info": "يمكنك إضافة أكثر من مصدر.",
+      "num_questions": "**عدد الأسئلة :red[*]**",
+      "num_questions_extract_help": "الحد الأقصى. ستحصل على عدد أقل إذا كان كتابك يحتوي على أسئلة مناسبة أقل.",
+      "difficulty_label": "**الصعوبة :red[*]**",
+      "difficulty_aria": "**الصعوبة**",
+      "difficulties": {
+        "Auto": "تلقائي",
+        "Very Easy": "سهل جدًا",
+        "Easy": "سهل",
+        "Medium": "متوسط",
+        "Hard": "صعب",
+        "Very Hard": "صعب جدًا"
+      },
+      "custom_instructions": "**تعليمات إضافية**",
+      "custom_instructions_placeholder": "مثال: قصّر الاختبار على هذا الجزء",
+      "generate_btn": "توليد اختبار",
+      "extract_btn": "استخراج الأسئلة",
+      "finding_pages": "جارٍ البحث عن صفحات الأسئلة...",
+      "no_question_pages": "لم يتم العثور على صفحات أسئلة في كتابك للوحدات والدروس المحددة. جرّب اختيارات أخرى.",
+      "picking_questions": "جارٍ اختيار الأسئلة من كتابك...",
+      "extract_error": "{error} جرّب وحدات أو دروسًا أخرى.",
+      "fewer_questions_toast": "تم العثور على {found} أسئلة مناسبة (طلبت {requested}).",
+      "preparing_sources": "جارٍ تجهيز المصادر...",
+      "no_book_content_base": "لم يتم العثور على محتوى للكتاب الدراسي للفلاتر المحددة.",
+      "no_book_content_external": " سيتم استخدام مصادرك الخارجية فقط.",
+      "no_book_content_add_source": " أضف مصدرًا خارجيًا أو غيّر الفلاتر.",
+      "generating_quiz": "جارٍ إنشاء الاختبار..."
+    },
+    "active": {
+      "quiz_title": "📃 اختبار - :blue[{title}]",
+      "end_quiz_btn": "إنهاء الاختبار",
+      "end_quiz_dialog_title": "إنهاء الاختبار",
+      "end_quiz_confirm": "**هل أنت متأكد من أنك تريد إنهاء هذا الاختبار؟**",
+      "end_quiz_unsaved_info": "لن يتم حفظ إجاباتك!",
+      "no_btn": "لا",
+      "yes_btn": "نعم",
+      "submit_btn": "إرسال",
+      "uncompleted_title": "إجابات غير مكتملة",
+      "submit_confirm": "**هل أنت متأكد من أنك تريد إرسال الاختبار؟**",
+      "empty_answers_info": "بعض حقول الإجابة فارغة",
+      "grading_spinner": "جارٍ تصحيح الاختبار...",
+      "sign_in_dialog_title": "ابدأ الآن",
+      "sign_in_save_info": "سجّل الدخول لبدء حفظ سجلك!",
+      "sign_in_btn": "تسجيل الدخول",
+      "create_account_btn": "إنشاء حساب"
+    },
+    "graded": {
+      "title": "💯 تصحيح الاختبار - {title}",
+      "generate_new_btn": "إنشاء اختبار جديد",
+      "retake_btn": "إعادة الاختبار"
+    },
+    "sidebar": {
+      "title": "📝 الاختبارات",
+      "new_quiz_btn": "اختبار جديد",
+      "your_quizzes": "اختباراتك",
+      "sign_in_to_save": "سجّل الدخول لحفظ اختباراتك.",
+      "no_quizzes": "لا توجد اختبارات بعد. أنشئ أول اختبار لك!",
+      "rename_btn": "إعادة تسمية",
+      "delete_btn": "حذف",
+      "rename_dialog_title": "إعادة تسمية هذا الاختبار",
+      "rename_placeholder": "اسم الاختبار الجديد",
+      "save_btn": "حفظ",
+      "cancel_btn": "إلغاء",
+      "empty_name_warning": "لا يمكن أن يكون اسم الاختبار فارغًا."
+    }
+  },
+  "categories": {
+    "external_book": "📙 كتاب خارجي",
+    "assessments_book": "📝 كتاب تقييمات"
+  },
+  "signin": {
+    "page_title": "تسجيل الدخول - LearnPeak",
+    "nav": {
+      "back": "رجوع",
+      "reset": "إعادة ضبط"
+    },
+    "common": {
+      "continue_btn": "متابعة",
+      "error_prefix": "❌ {message}"
+    },
+    "method": {
+      "title": "👋 أهلاً بعودتك",
+      "continue_email": "**المتابعة بالبريد الإلكتروني**",
+      "continue_google": "**المتابعة عبر Google**",
+      "no_account_signup": "**ليس لديك حساب؟ :blue[إنشاء حساب]**"
+    },
+    "email": {
+      "title": "إنشاء حسابك",
+      "subtitle": "أدخل عنوان بريدك الإلكتروني للمتابعة.",
+      "label": "البريد الإلكتروني",
+      "placeholder": "أدخل بريدك الإلكتروني",
+      "required": "❌ البريد الإلكتروني مطلوب",
+      "not_registered": "هذا البريد الإلكتروني غير مسجل.",
+      "sending_code": "جارٍ إرسال الرمز...",
+      "signup_offer": "جديد هنا؟ :blue[أنشئ حساباً للبدء.]"
+    },
+    "verify": {
+      "title": "تحقق من بريدك الإلكتروني",
+      "subtitle": "أرسلنا رمز تحقق مكوّن من 6 أرقام إلى<br><b>{email}</b>",
+      "code_label": "رمز التحقق",
+      "code_placeholder": "أدخل الرمز المكوّن من 6 أرقام",
+      "code_required": "❌ رمز التحقق مطلوب",
+      "success": "تم تسجيل الدخول بنجاح. يسعدنا رؤيتك!",
+      "resend_btn": "\u00a0:blue[إعادة إرسال الرمز]",
+      "cooldown_toast": "يرجى الانتظار :red[{seconds}ث] قبل طلب رمز جديد.",
+      "resent_toast": "تم إرسال رمز التحقق!"
+    },
+    "forgot": {
+      "email_title": "🔑 إعادة تعيين كلمة المرور",
+      "id_label": "البريد الإلكتروني أو اسم المستخدم",
+      "id_placeholder": "البريد الإلكتروني أو اسم المستخدم",
+      "id_required": "❌ يرجى إدخال بريدك الإلكتروني أو اسم المستخدم.",
+      "send_code_btn": "إرسال رمز الاستعادة",
+      "generic_sent": "✅ إذا كان هذا الحساب موجوداً، فستصلك رسالة تحتوي على رمز الاستعادة",
+      "back_to_signin": "🔙 العودة إلى تسجيل الدخول",
+      "back_btn": "🔙 رجوع",
+      "otp_title": "✨ التحقق من الرمز",
+      "otp_prompt": "##### أدخل الرمز المكوّن من 6 أرقام المرسل إلى بريدك الإلكتروني.",
+      "otp_label": "رمز الاستعادة",
+      "otp_placeholder": "000000",
+      "verify_code_btn": "التحقق من الرمز",
+      "otp_invalid_length": "❌ يرجى إدخال رمز مكوّن من 6 أرقام",
+      "otp_invalid": "❌ رمز التحقق غير صالح",
+      "reset_title": "🔐 إنشاء كلمة مرور جديدة",
+      "new_password_label": "كلمة المرور الجديدة",
+      "new_password_placeholder": "أدخل كلمة المرور الجديدة",
+      "confirm_password_label": "تأكيد كلمة المرور",
+      "confirm_password_placeholder": "أعد إدخال كلمة المرور الجديدة",
+      "reset_password_btn": "إعادة تعيين كلمة المرور",
+      "password_mismatch": "❌ كلمتا المرور غير متطابقتين",
+      "reset_success": "✅ تم إعادة تعيين كلمة المرور بنجاح!",
+      "reset_failed": "❌ تعذر إعادة تعيين كلمة المرور"
+    }
+  },
+  "signup": {
+    "page_title": "إنشاء حساب - LearnPeak",
+    "nav": {
+      "back": "رجوع",
+      "reset": "إعادة ضبط"
+    },
+    "common": {
+      "continue_btn": "متابعة",
+      "error_prefix": "❌ {message}"
+    },
+    "method": {
+      "title": "👋 أهلاً بك في LearnPeak",
+      "subtitle": "&emsp;هل أنت مستعد لمساحتك الدراسية الخاصة؟ سنجهزك في أقل من دقيقة!",
+      "continue_email": "المتابعة بالبريد الإلكتروني",
+      "continue_google": "المتابعة عبر Google",
+      "have_account_signin": "لديك حساب بالفعل؟&thinsp; :blue[تسجيل الدخول]"
+    },
+    "email": {
+      "title": "إنشاء حسابك",
+      "subtitle": "أدخل عنوان بريدك الإلكتروني للمتابعة.",
+      "label": "البريد الإلكتروني",
+      "placeholder": "أدخل بريدك الإلكتروني",
+      "sending_code": "جارٍ إرسال الرمز..."
+    },
+    "verify": {
+      "title": "تحقق من بريدك الإلكتروني",
+      "subtitle": "أرسلنا رمز تحقق مكوّن من 6 أرقام إلى<br><b>{email}</b>",
+      "code_label": "رمز التحقق",
+      "code_placeholder": "أدخل الرمز المكوّن من 6 أرقام",
+      "code_required": "❌ رمز التحقق مطلوب",
+      "resend_btn": "\u00a0:blue[إعادة إرسال الرمز]",
+      "cooldown_toast": "يرجى الانتظار :red[{seconds}ث] قبل طلب رمز جديد.",
+      "resent_toast": "تم إرسال رمز التحقق!"
+    },
+    "username": {
+      "title": "اختر اسم مستخدم",
+      "subtitle": "بهذا الاسم سيتم التعريف بك على LearnPeak.",
+      "label": "اسم المستخدم",
+      "placeholder": "اختر اسم مستخدم",
+      "rule_length": "4 أحرف على الأقل",
+      "rule_chars": "حروف وأرقام وشرطات سفلية (_) فقط"
+    },
+    "info": {
+      "title": "أخبرنا عن نفسك",
+      "subtitle": "أدخل بعض المعلومات الأساسية لتخصيص تجربتك في LearnPeak.",
+      "full_name_label": "الاسم الكامل",
+      "full_name_placeholder": "أدخل اسمك الكامل",
+      "country_label": "🌍 الدولة",
+      "country_placeholder": "اختر دولتك",
+      "education_label": "🎓 النظام التعليمي",
+      "education_placeholder": "اختر نظامك التعليمي",
+      "grade_label": "الصف الدراسي",
+      "grade_placeholder": "اختر صفك الدراسي",
+      "create_account_btn": "إنشاء الحساب",
+      "full_name_required": "الاسم الكامل مطلوب",
+      "country_required": "الدولة مطلوبة",
+      "education_required": "النظام التعليمي مطلوب",
+      "grade_required": "الصف الدراسي مطلوب",
+      "create_failed": "حدث خطأ أثناء إنشاء حسابك.",
+      "error_detail": "خطأ في إنشاء الحساب: {error}"
+    },
+    "success": {
+      "title": "تم إنشاء الحساب! 🎉",
+      "subtitle": "تم إنشاء حسابك بنجاح.\nشكراً لانضمامك إلى LearnPeak 💙."
+    }
+  },
+  "chat": {
+    "page_title": "اسأل كتابك - LearnPeak",
+    "welcome_header": "كيف يمكنني مساعدتك اليوم؟",
+    "uploading_files": "جارٍ رفع الملفات...",
+    "could_not_read": "تعذر قراءة: {files}",
+    "rag": {
+      "sidebar_title": "🧠 نظام :blue[RAG] في LearnPeak",
+      "loading_system": "جارٍ تحميل نظام RAG في LearnPeak...",
+      "importing_services": "جارٍ استيراد الخدمات..."
+    },
+    "sidebar": {
+      "menu_btn": "القائمة",
+      "new_chat_btn": "محادثة جديدة",
+      "your_chats": "محادثاتك",
+      "no_chats": "لا توجد محادثات بعد. أنشئ أول محادثة لك!",
+      "sign_in_to_save": "سجّل الدخول لحفظ محادثاتك.",
+      "rename_dialog_title": "إعادة تسمية المحادثة",
+      "rename_label": "اسم المحادثة الجديد",
+      "save_btn": "حفظ",
+      "cancel_btn": "إلغاء",
+      "empty_name_warning": "لا يمكن أن يكون اسم المحادثة فارغاً.",
+      "rename_btn": "إعادة تسمية",
+      "delete_btn": "حذف"
+    },
+    "info_dialog": {
+      "title": "معلومات مفيدة",
+      "disclaimer": ":red-badge[:material/smart_toy: تنويه الذكاء الاصطناعي]  \nيستخدم LearnPeak الذكاء الاصطناعي وقد يرتكب أخطاء. يُرجى التحقق من التفاصيل المهمة.",
+      "limitations_title": "قيود بسيطة",
+      "limitations_caption": "تنويه سريع حول بعض القيود الحالية في «اسأل كتابك»:",
+      "limitations_body": ":blue-badge[:material/image: الرسوم والصور]  \nحالياً يمكنني قراءة :blue[**النص**] فقط من كتابك وليس الصور أو الرسوم التوضيحية. إذا كان لديك سؤال عن رسم، **التقط صورة** وارفعها مباشرة في المحادثة!\n\n:orange-badge[:material/auto_stories: صفحات المراجعة]  \nبعض صفحات المراجعة في نهاية الوحدات غير متوفرة في الملفات الرقمية للكتب بعد، لذلك قد لا تظهر لي تلك الأسئلة.\n\n:violet-badge[:material/target: أسئلة مركزة]  \nأعمل بأفضل شكل مع دروس أو موضوعات **محددة**. طلب تغطية الكتاب كاملاً دفعة واحدة (مثل اختبار شامل للكتاب) غير مدعوم حالياً.",
+      "tips_title": "نصائح",
+      "tips_body": ":green-badge[:material/grading: تصحيح الإجابات]  \nعند رفع إجاباتك لتصحيحها، اذكر رقم الصفحة أو اختر الفلاتر للحصول على **أفضل النتائج**.",
+      "got_it_btn": "فهمت!"
+    },
+    "book_contents": {
+      "title": "محتويات الكتاب",
+      "default_grade": "الصف",
+      "default_subject": "المادة",
+      "caption": "هيكل مرجعي يعتمد على الكتاب الخارجي الافتراضي في LearnPeak للصف والمادة المختارين.",
+      "no_structure": "لا يتوفر فهرس للكتاب بعد لهذا الصف وهذه المادة.",
+      "close_btn": "إغلاق",
+      "unit_fallback": "الوحدة {num}",
+      "unit_heading": "الوحدة {num} — {title}",
+      "no_lessons": "لا توجد دروس مدرجة ضمن هذه الوحدة.",
+      "lesson_fallback": "الدرس {num}",
+      "lesson_badge": "الدرس {num}",
+      "tip": "نصيحة: اختر أرقام الوحدة والدرس من قائمة الفلاتر لتضييق نطاق الإجابات."
+    },
+    "attachments": {
+      "default_name": "مرفق"
+    },
+    "status": {
+      "thinking": "جارٍ التفكير...",
+      "done": "تم",
+      "failed": "تعذر إكمال الرد",
+      "no_thinking": "لم تُستخدم خطوات تفكير هنا."
+    },
+    "filters": {
+      "popover_help": "طبّق الفلاتر للحصول على نتائج أدق",
+      "grade_label": "🎓 الصف الدراسي",
+      "subject_label": "📚 المادة",
+      "category_label": "🏷️ التصنيف",
+      "book_contents_help": "عرض محتويات الكتاب (الوحدات والدروس)",
+      "unit_label": "📌 الوحدة",
+      "lesson_label": "📝 الدرس",
+      "all_option": "الكل",
+      "unit_scope": "الوحدة {num}",
+      "lesson_scope": "الدرس {num}"
+    },
+    "input": {
+      "placeholder": "اسأل عن أي شيء..."
+    },
+    "errors": {
+      "generic": "حدث خطأ أثناء إنشاء الرد. يرجى المحاولة مرة أخرى لاحقاً أو إعادة تحميل التطبيق.",
+      "empty_response": "أعاد النموذج رداً فارغاً",
+      "unsaved_warning": "إجابتك جاهزة، ولكن قد لا تكون قد حُفظت في سجل محادثاتك."
+    }
+  },
+  "books_library": {
+    "page_title": "مكتبة الكتب — LearnPeak",
+    "title": "📚 مكتبة الكتب",
+    "caption": "صفّ حسب الصف الدراسي أو المادة أو التصنيف أو الناشر — رابط الفلترة جاهز للمشاركة.",
+    "no_data_file": "لم يتم العثور على كتب في `data/books_library.json`.",
+    "no_matches": "لا توجد كتب تطابق الفلاتر المحددة.",
+    "count_singular": "تم العثور على **{count}** كتاب",
+    "count_plural": "تم العثور على **{count}** كتب",
+    "filters": {
+      "all": "الكل",
+      "grade": "الصف الدراسي",
+      "subject": "المادة",
+      "category": "التصنيف",
+      "publisher": "الناشر",
+      "reset_btn": "إعادة ضبط"
+    },
+    "category_singular": {
+      "assessments_book": "كتاب تقييمات",
+      "external_book": "كتاب خارجي",
+      "school_book": "كتاب مدرسي"
+    },
+    "sources": {
+      "google_drive": "Google Drive",
+      "direct_pdf": "ملف PDF مباشر",
+      "archive_org": "Archive.org",
+      "telegram": "Telegram",
+      "unavailable": "غير متوفر"
+    },
+    "card": {
+      "open_book_btn": "فتح الكتاب"
+    },
+    "pagination": {
+      "previous": "→ السابق",
+      "next": "التالي ←",
+      "page_of": "صفحة <b>{current}</b> من <b>{total}</b>"
+    },
+    "items": {
+      "grade": {
+        "prim1": "الصف الأول الابتدائي",
+        "prim2": "الصف الثاني الابتدائي",
+        "prim3": "الصف الثالث الابتدائي",
+        "prim4": "الصف الرابع الابتدائي",
+        "prim5": "الصف الخامس الابتدائي",
+        "prim6": "الصف السادس الابتدائي",
+        "prep1": "الصف الأول الإعدادي",
+        "prep2": "الصف الثاني الإعدادي",
+        "prep3": "الصف الثالث الإعدادي"
+      },
+      "subject": {
+        "arabic": "اللغة العربية",
+        "english": "اللغة الإنجليزية",
+        "math_ar": "الرياضيات (عربي)",
+        "math_en": "Math (English)",
+        "olom": "العلوم",
+        "science": "Science (English)",
+        "social_studies": "الدراسات الاجتماعية",
+        "connect_plus": "Connect Plus",
+        "hello_plus": "Hello Plus",
+        "french": "اللغة الفرنسية",
+        "german": "اللغة الألمانية",
+        "ict": "تكنولوجيا المعلومات (ICT)",
+        "religion": "التربية الدينية الإسلامية"
+      },
+      "publisher": {
+        "al_adwaa": "الأضواء",
+        "el_emtehan": "الامتحان",
+        "el_moasser": "المعاصر",
+        "selah_el_telmeez": "سلاح التلميذ",
+        "gem": "جيم (Gem)",
+        "moe": "وزارة التربية والتعليم",
+        "bit_by_bit": "Bit by Bit",
+        "bravo": "برافو (Bravo)",
+        "el_abrar": "الأبرار",
+        "el_baher": "الباهر",
+        "el_faez": "الفائز",
+        "el_ostaz": "الأستاذ",
+        "el_shater": "الشاطر",
+        "el_tasis_el_salim": "التأسيس السليم",
+        "global": "جلوبال (Global)",
+        "pony": "بوني (Pony)",
+        "qatr_elnada": "قطر الندى",
+        "sinbad": "سندباد (Sinbad)",
+        "step_ahead": "Step Ahead"
+      },
+      "category": {
+        "assessments_book": "كتب التقييمات",
+        "external_book": "الكتب الخارجية",
+        "school_book": "الكتب المدرسية"
+      }
+    }
+  },
+  "display_book": {
+    "page_title": "عارض الكتاب — LearnPeak",
+    "back_to_library": "← العودة إلى المكتبة",
+    "no_book_selected": "لم يتم اختيار كتاب. يرجى اختيار كتاب من المكتبة.",
+    "book_not_found": "الكتاب غير موجود. ربما تم نقله أو حذفه.",
+    "sources": {
+      "google_drive": "Google Drive",
+      "direct_pdf_info": "ملف PDF مباشر متاح بالأسفل.",
+      "archive_org": "Archive.org",
+      "archive_no_embed": "المعاينة المضمنة غير متاحة لرابط Archive هذا — استخدم الزر بالأسفل.",
+      "telegram_info": "Google Drive وArchive غير متوفرين — رابط احتياطي عبر Telegram.",
+      "no_link": "لا يتوفر رابط معاينة أو تحميل لهذا الكتاب."
+    },
+    "actions": {
+      "open_drive": "فتح في Google Drive",
+      "open_pdf": "فتح / تحميل ملف PDF",
+      "download_archive": "تحميل من Archive.org",
+      "download_telegram": "تحميل من Telegram"
+    },
+    "share": {
+      "caption": "مشاركة رابط مكتبة الكتب المفلتر لهذا الكتاب:",
+      "open_filtered_link": "فتح رابط المكتبة المفلتر"
+    }
   }
 }

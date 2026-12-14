@@ -5,10 +5,11 @@ from datetime import datetime
 from typing import Literal
 from services.account.auth import Signup
 from config import *
+from services.i18n import t
 
 # Set page config
 st.set_page_config(
-    page_title="Sign Up - LearnPeak",
+    page_title=t("signup.page_title"),
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",
@@ -73,7 +74,6 @@ cookies = st.session_state["cookies"]
 # ---------------------------------------------------------
 
 if st.session_state.get("take_signup_info"):
-    # If the redirect handler already saved the Google email, use it.
     if st.session_state.get("signup_email"):
         st.session_state["signup_email_verified"] = True
         st.session_state["username_from_google"] = True
@@ -101,7 +101,6 @@ def reset_signup():
 def navigate_to(step: str):
     """Update state, update URL query params, and trigger rerun."""
     st.session_state["signup_step"] = step
-    # METHOD is the root, not a query param
     if step == STEP_METHOD:
         st.query_params.clear()
     else:
@@ -110,7 +109,6 @@ def navigate_to(step: str):
 
 
 def subtitle_markdown(subtitle: str, align: str = "center"):
-    # Subtitle
     st.markdown(
         f"""
         <h6 style='color: #2563EB; text-align: {align};'>
@@ -124,12 +122,14 @@ def subtitle_markdown(subtitle: str, align: str = "center"):
 def header_and_navigation_row(
     back_nav: str, title: str, subtitle: str, disable_back_btn: bool = False
 ):
-    # Navigation and Title
+    back_label = t("signup.nav.back")
+    reset_label = t("signup.nav.reset")
+
     if st.session_state.get("user_device_type", "mobile") == "mobile":
         col1, col2 = st.columns(2)
 
         if col1.button(
-            "Back", icon="🔙", use_container_width=True, disabled=disable_back_btn
+            back_label, icon="🔙", use_container_width=True, disabled=disable_back_btn
         ):
             if back_nav == STEP_METHOD:
                 reset_signup()
@@ -137,7 +137,7 @@ def header_and_navigation_row(
             else:
                 navigate_to(back_nav)
 
-        if col2.button("Reset", icon="🔄", use_container_width=True):
+        if col2.button(reset_label, icon="🔄", use_container_width=True):
             reset_signup()
             st.rerun()
 
@@ -146,7 +146,7 @@ def header_and_navigation_row(
     else:
         col1, col2, col3 = st.columns([1, 5, 1], vertical_alignment="bottom")
 
-        if col1.button("Back", icon="🔙", disabled=disable_back_btn):
+        if col1.button(back_label, icon="🔙", disabled=disable_back_btn):
             if back_nav == STEP_METHOD:
                 reset_signup()
                 st.rerun()
@@ -155,7 +155,7 @@ def header_and_navigation_row(
 
         col2.title(title, text_alignment="center", anchor=False)
 
-        if col3.button("Reset", icon="🔄"):
+        if col3.button(reset_label, icon="🔄"):
             reset_signup()
             st.rerun()
 
@@ -195,7 +195,6 @@ def methods_icons_css(icon_url: str, button_key: Literal["google_btn", "email_bt
             background-image: url('{icon_url}');
             background-repeat: no-repeat;
             background-size: contain;
-            
         }}
         </style>
         """)
@@ -228,7 +227,6 @@ def sync_and_validate_step():
     requested_index = VALID_STEPS.index(requested_step)
     max_index = VALID_STEPS.index(max_allowed)
 
-    # Block access if trying to skip ahead via URL manipulation
     if requested_index > max_index:
         actual_step = max_allowed
     else:
@@ -243,7 +241,6 @@ def sync_and_validate_step():
         st.query_params["step"] = actual_step
 
 
-# Run safety and state sync check on every execution
 sync_and_validate_step()
 
 
@@ -266,13 +263,9 @@ st.markdown(
 
 
 def choose_method():
+    st.title(t("signup.method.title"), anchor=False)
 
-    st.title("👋 Welcome to LearnPeak", anchor=False)
-
-    subtitle_markdown(
-        "&emsp;Ready for your personal study space? Let's get you set up in under a minute!",
-        align="left",
-    )
+    subtitle_markdown(t("signup.method.subtitle"), align="left")
 
     " "
     " "
@@ -307,13 +300,15 @@ def choose_method():
     )
 
     if st.button(
-        "Continue with Email",
+        t("signup.method.continue_email"),
         key=email_key,
         use_container_width=True,
     ):
         navigate_to(STEP_EMAIL)
 
-    if st.button("Continue with Google", key=google_key, use_container_width=True):
+    if st.button(
+        t("signup.method.continue_google"), key=google_key, use_container_width=True
+    ):
         cookies["google_auth_clicked_at"] = datetime.now().isoformat()
         cookies.save()
         time.sleep(0.25)
@@ -325,7 +320,7 @@ def choose_method():
     _, col2, _ = st.columns([3.2, 3, 3])
 
     if col2.button(
-        "Already have an account?&thinsp; :blue[Sign in]",
+        t("signup.method.have_account_signin"),
         type="tertiary",
     ):
         st.switch_page("pages/auth/signin.py")
@@ -337,22 +332,23 @@ def choose_method():
 
 
 def enter_email():
-
     header_and_navigation_row(
-        STEP_METHOD, "Create your account", "Enter your email address to continue."
+        STEP_METHOD,
+        t("signup.email.title"),
+        t("signup.email.subtitle"),
     )
 
     with st.form("signup_email_form", border=False):
         email = st.text_input(
-            "Email",
-            placeholder="Enter your email",
+            t("signup.email.label"),
+            placeholder=t("signup.email.placeholder"),
             label_visibility="collapsed",
             icon="📧",
         )
         error_ph = st.empty()
 
         submitted = st.form_submit_button(
-            "Continue",
+            t("signup.common.continue_btn"),
             type="primary",
             use_container_width=True,
         )
@@ -363,19 +359,14 @@ def enter_email():
         validation = signup.validate_email(email)
 
         if validation is not True:
-            error_ph.error(f"❌ {validation}")
+            error_ph.error(t("signup.common.error_prefix", message=validation))
             return
 
-        # Send verification code
-        with error_ph.spinner("Sending code..."):
+        with error_ph.spinner(t("signup.email.sending_code")):
             signup.send_otp(email)
 
         st.session_state["last_resend_time"] = time.time()
-
-        # Save email for following steps
         st.session_state["signup_email"] = email
-
-        # Move to OTP verification
         navigate_to(STEP_VERIFY)
 
 
@@ -385,20 +376,18 @@ def enter_email():
 
 
 def verify_email():
-
     email: str = st.session_state["signup_email"]
 
     header_and_navigation_row(
         STEP_EMAIL,
-        "Verify your email",
-        f"We sent a 6-digit verification code to<br><b>{email}</b>",
+        t("signup.verify.title"),
+        t("signup.verify.subtitle", email=email),
     )
 
     with st.form("email_verification_form", border=False):
-
         otp = st.text_input(
-            "Verification code",
-            placeholder="Enter the 6-digit code",
+            t("signup.verify.code_label"),
+            placeholder=t("signup.verify.code_placeholder"),
             label_visibility="collapsed",
             icon="🔐",
             max_chars=6,
@@ -407,7 +396,7 @@ def verify_email():
         error_ph = st.empty()
 
         submitted = st.form_submit_button(
-            "Continue",
+            t("signup.common.continue_btn"),
             type="primary",
             use_container_width=True,
         )
@@ -416,13 +405,13 @@ def verify_email():
         otp = otp.strip()
 
         if not otp:
-            error_ph.error("❌ Verification code required")
+            error_ph.error(t("signup.verify.code_required"))
             return
 
         validation = signup.validate_otp(email, otp)
 
         if validation is not True:
-            error_ph.error(f"❌ {validation}")
+            error_ph.error(t("signup.common.error_prefix", message=validation))
             return
 
         st.session_state["signup_email_verified"] = True
@@ -434,20 +423,20 @@ def verify_email():
 
     RESEND_COOLDOWN = 30
 
-    if st.button("\u00a0:blue[Resend Code]", type="tertiary"):
+    if st.button(t("signup.verify.resend_btn"), type="tertiary"):
         last_sent = st.session_state.get("last_resend_time", 0)
         elapsed = time.time() - last_sent
 
         if elapsed < RESEND_COOLDOWN:
             remaining = int(RESEND_COOLDOWN - elapsed)
             st.toast(
-                f"Please wait :red[{remaining}s] before requesting a new code.",
+                t("signup.verify.cooldown_toast", seconds=remaining),
                 icon="⏳",
             )
         else:
             signup.send_otp(email)
             st.session_state["last_resend_time"] = time.time()
-            st.toast("Verification code sent!", icon="📩")
+            st.toast(t("signup.verify.resent_toast"), icon="📩")
 
 
 # ---------------------------------------------------------
@@ -458,29 +447,27 @@ def verify_email():
 def enter_username(
     from_google: bool = st.session_state.get("username_from_google", False)
 ):
-
     header_and_navigation_row(
         STEP_VERIFY,
-        "Choose a Username",
-        "This is how you'll be identified on LearnPeak.",
+        t("signup.username.title"),
+        t("signup.username.subtitle"),
         disable_back_btn=from_google,
     )
 
     with st.form("signup_username_form", border=False):
-
         username = st.text_input(
-            "Username",
+            t("signup.username.label"),
             value=st.session_state.get("signup_username_placeholder", ""),
-            placeholder="Choose a username",
+            placeholder=t("signup.username.placeholder"),
             label_visibility="collapsed",
             icon="👤",
         )
 
         st.markdown(
-            """
+            f"""
             <div style="color: #909298; font-size: 14px; line-height: 1.8; margin-top: -4px; margin-bottom: 12px; padding-left: 4px;">
-                <span style="font-size: 16px; font-weight: bold;">•</span>&nbsp;&nbsp;At least 4 characters<br>
-                <span style="font-size: 16px; font-weight: bold;">•</span>&nbsp;&nbsp;Letters, numbers, and underscores only
+                <span style="font-size: 16px; font-weight: bold;">•</span>&nbsp;&nbsp;{t("signup.username.rule_length")}<br>
+                <span style="font-size: 16px; font-weight: bold;">•</span>&nbsp;&nbsp;{t("signup.username.rule_chars")}
             </div>
             """,
             unsafe_allow_html=True,
@@ -489,20 +476,19 @@ def enter_username(
         error_ph = st.empty()
 
         submitted = st.form_submit_button(
-            "Continue",
+            t("signup.common.continue_btn"),
             type="primary",
             icon="⏭️",
             use_container_width=True,
         )
 
     if submitted:
-
         username = username.strip()
 
         validation = signup.validate_username(username)
 
         if validation is not True:
-            error_ph.error(f"❌ {validation}")
+            error_ph.error(t("signup.common.error_prefix", message=validation))
             return
 
         st.session_state["signup_username"] = username
@@ -517,68 +503,67 @@ def enter_username(
 
 
 def enter_user_info():
-
     header_and_navigation_row(
         STEP_USERNAME,
-        "Tell us about yourself",
-        "Enter some basic information to personalize your LearnPeak experience.",
+        t("signup.info.title"),
+        t("signup.info.subtitle"),
     )
 
     with st.form("signup_user_info_form", border=False):
-
         full_name = st.text_input(
-            "Full name",
+            t("signup.info.full_name_label"),
             value=st.session_state.get("signup_name_placeholder", ""),
-            placeholder="Enter your full name",
+            placeholder=t("signup.info.full_name_placeholder"),
             icon="👤",
         )
 
         country = st.selectbox(
-            "🌍 Country",
-            options=list(COUNTRIES.keys()),
-            placeholder="Choose your country",
+            t("signup.info.country_label"),
+            options=COUNTRY_CODES,
+            format_func=lambda code: t(f"countries.{code}"),
+            placeholder=t("signup.info.country_placeholder"),
         )
 
         education = st.selectbox(
-            "🎓 Education System",
-            options=list(EDUCATION.keys()),
-            placeholder="Choose your educational system",
+            t("signup.info.education_label"),
+            options=EDUCATION_CODES,
+            format_func=lambda code: t(f"education.{code}"),
+            placeholder=t("signup.info.education_placeholder"),
         )
 
         grade = st.selectbox(
-            "Grade", options=list(GRADES.keys()), index=None, placeholder="Choose your grade"
+            t("signup.info.grade_label"),
+            options=GRADE_CODES,
+            format_func=lambda code: t(f"grades.{code}"),
+            index=None,
+            placeholder=t("signup.info.grade_placeholder"),
         )
         " "
         error_ph = st.empty()
 
         submitted = st.form_submit_button(
-            "Create account",
+            t("signup.info.create_account_btn"),
             type="primary",
             icon="🚀",
             use_container_width=True,
         )
 
     if submitted:
-
         if not full_name.strip():
-            error_ph.error("Full name required")
+            error_ph.error(t("signup.info.full_name_required"))
             return
 
         if not country:
-            error_ph.error("Country required")
+            error_ph.error(t("signup.info.country_required"))
             return
 
         if not education:
-            error_ph.error("Education system required")
+            error_ph.error(t("signup.info.education_required"))
             return
 
         if not grade:
-            error_ph.error("Grade required")
+            error_ph.error(t("signup.info.grade_required"))
             return
-
-        country = COUNTRIES[country]
-        education = EDUCATION[education]
-        grade = GRADES[grade]
 
         email = st.session_state["signup_email"]
         username = st.session_state["signup_username"]
@@ -599,11 +584,10 @@ def enter_user_info():
             st.session_state["signup_user_uid"] = user_info["uid"]
 
         except Exception as e:
-            error_ph.error("Something went wrong while creating your account.")
-            st.write(f"Signup error: {e}")
+            error_ph.error(t("signup.info.create_failed"))
+            st.write(t("signup.info.error_detail", error=e))
             return
 
-        # Account successfully created
         navigate_to(STEP_SUCCESS)
 
 
@@ -613,15 +597,12 @@ def enter_user_info():
 
 
 def signup_success():
-    st.title("Account created! 🎉", text_alignment="center")
-    subtitle_markdown(
-        "Your account has been created successfully.\nThank you for joining LearnPeak 💙."
-    )
+    st.title(t("signup.success.title"), text_alignment="center")
+    subtitle_markdown(t("signup.success.subtitle"))
     st.balloons()
 
     st.session_state["user"] = st.session_state["signup_user_info"]
 
-    # Save cookies
     auth_cookie_name = st.secrets["cookies"]["AUTH_NAME"]
     user_uid_cookie_name = st.secrets["cookies"]["USER_UID_NAME"]
 
@@ -631,7 +612,6 @@ def signup_success():
 
     time.sleep(1.5)
 
-    # Clean up signup session states
     signup_keys = (
         "signup_step",
         "signup_email",
@@ -650,10 +630,7 @@ def signup_success():
     for key in signup_keys:
         st.session_state.pop(key, None)
 
-    # Remove signup navigation parameters
     st.query_params.clear()
-
-    # Log out and auto redirect to home page
     st.logout()
 
 

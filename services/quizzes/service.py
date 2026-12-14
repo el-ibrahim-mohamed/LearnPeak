@@ -477,25 +477,49 @@ QUESTION PAGES:
 
         return {f"q{i + 1}": q for i, q in enumerate(valid[:limit])}
 
+    @staticmethod
+    def _normalize_tf_answer(answer: str | None) -> str | None:
+        if answer is None:
+            return None
+        cleaned = str(answer).strip().casefold()
+        if cleaned in {"true", "صح"}:
+            return "True"
+        if cleaned in {"false", "خطأ"}:
+            return "False"
+        return str(answer).strip()
+
     def grade_quiz(self, quiz_questions: dict, answers: list) -> dict:
         graded_questions = {}
         incorrect_questions = {}
 
-        for id, answer in zip(quiz_questions, answers):
-            if answer == quiz_questions[id]["correct_answer"]:
-                graded_questions[id] = True
+        for q_id, answer in zip(quiz_questions, answers):
+            question_obj = quiz_questions[q_id]
+            expected = question_obj["correct_answer"]
+
+            if question_obj.get("type") == "true_or_false":
+                is_correct = self._normalize_tf_answer(answer) == self._normalize_tf_answer(expected)
             else:
-                incorrect_questions[id] = {
-                    "question": quiz_questions[id]["question"],
-                    "correct_answer": quiz_questions[id]["correct_answer"],
+                is_correct = (answer or "").strip() == str(expected).strip()
+
+            if is_correct:
+                graded_questions[q_id] = True
+            else:
+                incorrect_questions[q_id] = {
+                    "question": question_obj["question"],
+                    "user_answer": answer,
+                    "correct_answer": expected,
                 }
+
+        # Instant return when every question was answered correctly
+        if not incorrect_questions:
+            return graded_questions
 
         prompt = f"""You are a quiz grading tool.
 Here are the incorrect answers of the user in the form of a dict:
-{incorrect_questions}
+{json.dumps(incorrect_questions, ensure_ascii=False)}
 
 Your Task:
-Provide a review on each wrong answer with:
+Provide a review on each wrong answer in the same language as that question with:
 1. explaining the correct answer
 2. explaining why the user's answer is wrong not roughly (if there was an answer)
 3. bolding the exact correct answer (markdown)
@@ -504,11 +528,11 @@ The review should be brief in 1-3 lines.
 Your output should be in a JSON structure like this sample:
 {{
     "q3": "Your review here",
-    "q7": "Your review here",
-    ...
+    "q7": "Your review here"
 }}
 """
 
+        quiz_grading = None
         for model in GEMINI_LITE_FIRST:
             try:
                 response = self.client.models.generate_content(
@@ -516,14 +540,16 @@ Your output should be in a JSON structure like this sample:
                     contents=[prompt],
                     config={"response_mime_type": "application/json"},
                 )
-            except:
+                quiz_grading = json.loads(response.text)
+                break  # Stop as soon as a fast model succeeds
+            except Exception as e:
+                print(f"[grade_quiz] {model} error: {e}")
                 continue
 
-        quiz_grading = json.loads(response.text)
-
-        # Adding the wrong answers' reviews to the graded_questions dict
-        for id in quiz_grading:
-            graded_questions[id] = quiz_grading[id]
+        if isinstance(quiz_grading, dict):
+            for q_id, review in quiz_grading.items():
+                if q_id in incorrect_questions:
+                    graded_questions[q_id] = review
 
         return graded_questions
 

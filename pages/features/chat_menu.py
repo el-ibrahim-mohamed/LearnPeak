@@ -2,11 +2,12 @@ import streamlit as st
 from services.rag.chat_service import ChatService
 from services.rag.chat_state import open_chat, start_new_chat
 from config import *
+from services.i18n import t
 import time
 
 # Set page config
 st.set_page_config(
-    page_title="Ask Your Book - LearnPeak",
+    page_title=t("chat_menu.page_title"),
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",
@@ -15,9 +16,9 @@ st.set_page_config(
 user: dict = st.session_state.get("user", {})
 
 # Loading the RAG system
-st.sidebar.title("🧠 LearnPeak :blue[RAG] System")
-with st.spinner("Loading LearnPeak RAG System...", show_time=True):
-    with st.spinner("Importing services..."):
+st.sidebar.title(t("chat_menu.rag.sidebar_title"))
+with st.spinner(t("chat_menu.rag.loading_system"), show_time=True):
+    with st.spinner(t("chat_menu.rag.importing_services")):
         from qdrant_client.models import PayloadSchemaType
         from services.rag.embedding_service import EmbeddingService
         from services.rag.qdrant_service import QdrantService
@@ -25,6 +26,7 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
 
     # Initialize Services
     start = time.time()
+
     @st.cache_resource
     def init_qdrant_service(vector_size: int):
         qdrant_service = QdrantService(
@@ -32,49 +34,19 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
             api_key=st.secrets["qdrant"]["API_KEY"],
             vector_size=vector_size,
         )
-        # qdrant_service.ensure_collection_exists()
-
-        # for payload_key in [
-        #     "id",
-        #     "batch_id",
-        #     "country",
-        #     "education",
-        #     "book_publisher",
-        #     "grade",
-        #     "subject",
-        #     "category",
-        # ]:
-        #     qdrant_service.create_payload_index(
-        #         qdrant_service.collection_name,
-        #         payload_key,
-        #         field_schema=PayloadSchemaType.KEYWORD,
-        #     )
-
-        # for payload_key in [
-        #     "term",
-        #     "unit_num",
-        #     "lesson_num",
-        #     "page_num",
-        # ]:
-        #     qdrant_service.create_payload_index(
-        #         qdrant_service.collection_name,
-        #         payload_key,
-        #         field_schema=PayloadSchemaType.INTEGER,
-        #     )
-
         return qdrant_service
 
     qdrant_service = init_qdrant_service(EMBEDDING_VECTOR_SIZE)
     print(f"QDRANT: {time.time() - start}")
 
     start = time.time()
-    
+
     @st.cache_resource
     def init_rag_services():
         start2 = time.time()
         embedding_service = EmbeddingService()
         print(f"EMBEDDING: {time.time() - start2}")
-        
+
         rag_service = RagService(
             qdrant_service=qdrant_service,
             embedding_service=embedding_service,
@@ -86,7 +58,6 @@ with st.spinner("Loading LearnPeak RAG System...", show_time=True):
     rag_service = init_rag_services()
 
     print(f"RAG: {time.time() - start}")
-
 
 
 if user and user.get("uid"):
@@ -116,22 +87,24 @@ def update_local_chat_title(chat_id: str, new_title: str):
                 break
 
 
-@st.dialog("Rename this chat")
+@st.dialog(t("chat_menu.rename_dialog.title"))
 def rename_chat(chat_id: str, current_title: str, counter: int):
     with st.form(
         key=f"rename_chat_form_{chat_id}_{counter}", border=False, clear_on_submit=False
     ):
         new_chat_title = st.text_input(
-            "New chat name",
+            t("chat_menu.rename_dialog.placeholder"),
             value=current_title,
             icon="✍️",
             label_visibility="collapsed",
         )
         col_save, col_cancel = st.columns(2, wrap=False)
         submitted = col_save.form_submit_button(
-            "Save", type="primary", use_container_width=True
+            t("chat_menu.rename_dialog.save"), type="primary", use_container_width=True
         )
-        cancelled = col_cancel.form_submit_button("Cancel", use_container_width=True)
+        cancelled = col_cancel.form_submit_button(
+            t("chat_menu.rename_dialog.cancel"), use_container_width=True
+        )
 
     if cancelled:
         st.rerun()
@@ -139,7 +112,7 @@ def rename_chat(chat_id: str, current_title: str, counter: int):
     if submitted:
         cleaned_title = new_chat_title.strip()
         if not cleaned_title:
-            st.warning("Chat name cannot be empty.")
+            st.warning(t("chat_menu.rename_dialog.empty_warning"))
             return
 
         if cleaned_title != current_title:
@@ -192,7 +165,7 @@ def render_sidebar_chats():
 
                     with st.popover(":material/more_vert:", key=popover_key, width=40):
                         if st.button(
-                            "Rename",
+                            t("quizzes.sidebar.rename_btn"),
                             key=f"rename_chat_btn_{chat['id']}_{counter}",
                             icon=":material/edit:",
                             use_container_width=True,
@@ -202,7 +175,7 @@ def render_sidebar_chats():
                             rename_chat(chat["id"], chat["title"], counter)
 
                         if st.button(
-                            "Delete",
+                            t("quizzes.sidebar.delete_btn"),
                             key=f"del_{chat['id']}_{counter}",
                             icon=":material/delete:",
                             use_container_width=True,
@@ -219,40 +192,30 @@ def render_sidebar_chats():
                             st.rerun()
 
         else:
-            st.info("No chats found. Create your first one!")
+            st.info(t("chat_menu.sidebar.no_chats_found"))
 
     else:
-        st.info("Sign in to save your chats.")
+        st.info(t("chat_menu.sidebar.sign_in_to_save"))
 
 
-@st.dialog("Good to Know", icon=":material/info:")
+@st.dialog(t("chat_menu.info_dialog.title"), icon=":material/info:")
 def chat_system_info():
-    st.markdown("""
-        :red-badge[:material/smart_toy: AI Disclaimer]  
-        LearnPeak uses AI and can make mistakes. Double-check important details.
-        """)
+    st.markdown(t("chat_menu.info_dialog.disclaimer"))
 
-    st.subheader("Small Limitations")
-    st.caption("A quick heads-up on a few current limitations in Ask Your Book:")
+    st.subheader(t("chat_menu.info_dialog.limitations_title"))
+    st.caption(t("chat_menu.info_dialog.limitations_caption"))
 
-    st.markdown("""
-        :blue-badge[:material/image: Diagrams & Images]  
-        Right now, I can only read the :blue[**text**] from your book—not pictures or diagrams. If you have a question about a diagram, **snap a photo** and upload it directly in the chat!
+    st.markdown(t("chat_menu.info_dialog.limitations_body"))
 
-        :orange-badge[:material/auto_stories: Revision Pages]  
-        Some end-of-unit revision pages aren't available in the digital book files yet, so I might not see those questions.
+    st.subheader(t("chat_menu.info_dialog.tips_title"))
+    st.markdown(t("chat_menu.info_dialog.tips_body"))
 
-        :violet-badge[:material/target: Focused Questions]  
-        I work best on **specific** lessons or topics. Asking me to cover the whole book at once (like a full-book quiz) isn't supported yet.
-        """)
-
-    st.subheader("Tips")
-    st.markdown("""
-            :green-badge[:material/grading: Grading Answers]  
-            When uploading your answers to be graded, mention a page number or choose filters for **best results**.
-            """)
-
-    if st.button("Got it!", type="primary", use_container_width=True):
+    if st.button(
+        t("chat_menu.info_dialog.got_it"),
+        type="primary",
+        use_container_width=True,
+        key="chat_info_got_it_btn",
+    ):
         st.rerun()
 
 
@@ -278,21 +241,23 @@ with st.sidebar:
 
     with st.container(border=False, horizontal=True, wrap=False, gap="xsmall"):
         st.button(
-            "Menu",
+            t("chat_menu.sidebar.menu_btn"),
             icon=":material/format_list_bulleted:",
             use_container_width=True,
+            key="chat_menu_sidebar_btn",
         )
 
         st.button(
             "",
             on_click=chat_system_info,
             icon=":material/info:",
+            key="chat_menu_info_btn",
         )
 
     if st.button(
-        "New chat",
+        t("chat_menu.sidebar.new_chat_btn"),
         key="new_chat_btn",
-        help="Ctrl + Shift + O",
+        help=t("chat_menu.sidebar.new_chat_help"),
         type="primary",
         icon=":material/edit_square:",
         use_container_width=True,
@@ -301,7 +266,7 @@ with st.sidebar:
         start_new_chat()
         st.switch_page("pages/features/chat.py")
 
-    st.caption("Your chats")
+    st.caption(t("chat_menu.sidebar.your_chats"))
 
     current_chat_input = st.session_state.get("main_chat_input")
     is_creating_new_chat = bool(current_chat_input) and not st.session_state.get(
@@ -317,10 +282,10 @@ with st.sidebar:
 
 
 # Menu page content
-st.title("📚 Choose your subject", anchor=False)
+st.title(t("chat_menu.title"), anchor=False)
 
 st.markdown(
-    """
+    f"""
     <div style="
         background: linear-gradient(135deg, rgba(66, 133, 244, 0.08) 0%, rgba(155, 114, 203, 0.08) 100%);
         border: 1px solid rgba(128, 128, 128, 0.2);
@@ -334,9 +299,9 @@ st.markdown(
     ">
         <span style="font-size: 22px;">✨</span>
         <div style="line-height: 1.4;">
-            <span style="font-weight: 600; font-size: 15px; color: var(--text-color);">Powered by Google Gemini's Latest AI Models</span><br/>
+            <span style="font-weight: 600; font-size: 15px; color: var(--text-color);">{t("chat_menu.banner_title")}</span><br/>
             <span style="font-size: 13px; opacity: 0.85; color: var(--text-color);">
-                Instantly query your exact school textbooks and curriculum with high precision.
+                {t("chat_menu.banner_subtitle")}
             </span>
         </div>
     </div>
@@ -377,46 +342,54 @@ def button_container_html(btn_key):
         """)
 
 
-if user:
-    user_grade_code = user.get("grade", "prim4")
-    user_grade_long = get_key_by_value(GRADES, user_grade_code) or "Your Grade"
+def render_subject_grid(grade_code: str, grade_label: str, key_prefix: str):
+    subject_codes = get_subject_codes_for_grade(grade_code)
 
-    st.subheader(user_grade_long, anchor=False)
-
-    grade_subjects_dict = get_subjects_for_grade(user_grade_code)
-    subjects_list = list(grade_subjects_dict.keys())
-
-    for i in range(0, len(subjects_list), 2):
+    for i in range(0, len(subject_codes), 2):
         col1, col2 = st.columns(2)
 
-        subject = subjects_list[i]
-        subj_code = grade_subjects_dict[subject]
-        btn_key = f"subject_{subj_code}"
+        subj_code = subject_codes[i]
+        subject_label = t(f"subjects.{subj_code}")
+        btn_key = f"{key_prefix}_{subj_code}"
 
         with col1:
             button_container_html(btn_key)
-            if st.button(subject, use_container_width=True, key=btn_key):
+            if st.button(subject_label, use_container_width=True, key=btn_key):
                 st.session_state["menu_choice"] = subj_code
-                st.session_state["filter_grade"] = user_grade_code
-                st.session_state["filter_grade_select"] = user_grade_long
-                st.session_state["filter_subject_select"] = subject
+                st.session_state["filter_grade"] = grade_code
+                st.session_state["filter_grade_select"] = grade_label
+                st.session_state["filter_subject_select"] = subject_label
                 start_new_chat()
                 st.switch_page("pages/features/chat.py")
 
-        if i + 1 < len(subjects_list):
-            subject = subjects_list[i + 1]
-            subj_code = grade_subjects_dict[subject]
-            btn_key = f"subject_{subj_code}"
+        if i + 1 < len(subject_codes):
+            next_subj_code = subject_codes[i + 1]
+            next_subject_label = t(f"subjects.{next_subj_code}")
+            next_btn_key = f"{key_prefix}_{next_subj_code}"
 
             with col2:
-                button_container_html(btn_key)
-                if st.button(subject, use_container_width=True, key=btn_key):
-                    st.session_state["menu_choice"] = subj_code
-                    st.session_state["filter_grade"] = user_grade_code
-                    st.session_state["filter_grade_select"] = user_grade_long
-                    st.session_state["filter_subject_select"] = subject
+                button_container_html(next_btn_key)
+                if st.button(
+                    next_subject_label, use_container_width=True, key=next_btn_key
+                ):
+                    st.session_state["menu_choice"] = next_subj_code
+                    st.session_state["filter_grade"] = grade_code
+                    st.session_state["filter_grade_select"] = grade_label
+                    st.session_state["filter_subject_select"] = next_subject_label
                     start_new_chat()
                     st.switch_page("pages/features/chat.py")
+
+
+if user:
+    user_grade_code = user.get("grade") or "prim4"
+    user_grade_long = (
+        t(f"grades.{user_grade_code}")
+        if user_grade_code in GRADE_CODES
+        else t("grades.your_grade")
+    )
+
+    st.subheader(user_grade_long, anchor=False)
+    render_subject_grid(user_grade_code, user_grade_long, "subject")
 else:
     # Guest view: show all grades sorted from prep3 to prim1, with subject buttons under each
     grade_order = [
@@ -432,55 +405,21 @@ else:
     ]
 
     for g_code in grade_order:
-        g_label = get_key_by_value(GRADES, g_code)
-        if not g_label:
+        if g_code not in GRADE_CODES:
             continue
+        g_label = t(f"grades.{g_code}")
 
         st.subheader(g_label, anchor=False)
-        grade_subjects_dict = get_subjects_for_grade(g_code)
-        subjects_list = list(grade_subjects_dict.keys())
-
-        for i in range(0, len(subjects_list), 2):
-            col1, col2 = st.columns(2)
-
-            subject = subjects_list[i]
-            subj_code = grade_subjects_dict[subject]
-            btn_key = f"guest_subject_{g_code}_{subj_code}"
-
-            with col1:
-                button_container_html(btn_key)
-                if st.button(subject, use_container_width=True, key=btn_key):
-                    st.session_state["menu_choice"] = subj_code
-                    st.session_state["filter_grade"] = g_code
-                    st.session_state["filter_grade_select"] = g_label
-                    st.session_state["filter_subject_select"] = subject
-                    start_new_chat()
-                    st.switch_page("pages/features/chat.py")
-
-            if i + 1 < len(subjects_list):
-                subject = subjects_list[i + 1]
-                subj_code = grade_subjects_dict[subject]
-                btn_key = f"guest_subject_{g_code}_{subj_code}"
-
-                with col2:
-                    button_container_html(btn_key)
-                    if st.button(subject, use_container_width=True, key=btn_key):
-                        st.session_state["menu_choice"] = subj_code
-                        st.session_state["filter_grade"] = g_code
-                        st.session_state["filter_grade_select"] = g_label
-                        st.session_state["filter_subject_select"] = subject
-                        start_new_chat()
-                        st.switch_page("pages/features/chat.py")
-
+        render_subject_grid(g_code, g_label, f"guest_subject_{g_code}")
         " "
 
     "---"
     st.space()
-    st.info("Sign in to save your chats and personalize your experience.")
+    st.info(t("chat_menu.guest.sign_in_prompt"))
     col1, col2 = st.columns(2)
     with col1:
         if st.button(
-            "Sign In",
+            t("chat_menu.guest.sign_in"),
             icon="🔐",
             use_container_width=True,
             key="guest_signin_btn",
@@ -488,7 +427,7 @@ else:
             st.switch_page("pages/auth/signin.py")
     with col2:
         if st.button(
-            "Create Account",
+            t("chat_menu.guest.create_account"),
             type="primary",
             icon="👤",
             use_container_width=True,

@@ -12,10 +12,11 @@ from services.rag.helpers import (
 )
 from typing import Optional
 from config import *
+from services.i18n import t
 
 # Set page config
 st.set_page_config(
-    page_title="Ask Your Book - LearnPeak",
+    page_title=t("chat.page_title"),
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",
@@ -24,9 +25,9 @@ st.set_page_config(
 user: dict = st.session_state.get("user", {})
 
 # Loading the RAG system
-st.sidebar.title("🧠 LearnPeak :blue[RAG] System")
-with st.spinner("Loading LearnPeak RAG System...", show_time=True):
-    with st.spinner("Importing services..."):
+st.sidebar.title(t("chat.rag.sidebar_title"))
+with st.spinner(t("chat.rag.loading_system"), show_time=True):
+    with st.spinner(t("chat.rag.importing_services")):
         from qdrant_client.models import (
             PayloadSchemaType,
             Filter,
@@ -74,10 +75,8 @@ def extract_questions_from_page(page_text: str) -> list[str]:
     text = page_text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
     text = re.sub(r"\r\n?", "\n", text)
 
-    # Ensure inline "# ..." headings start on a new line
     text = re.sub(r"(?<!^)\s+(#{1,6}\s+)", r"\n\1", text)
 
-    # Fix broken LaTeX tokens split across lines
     text = re.sub(r"\\ti\s*\n\s*mes", r"\\times", text)
     text = re.sub(r"\{\s*\n\s*\}", "{}", text)
     text = re.sub(r"([A-Za-z0-9+\-=])\s*\n\s*\}", r"\1}", text)
@@ -144,7 +143,6 @@ def extract_questions_from_page(page_text: str) -> list[str]:
                     flush_current()
             continue
 
-        # Markdown table rows: one item per non-separator row
         if table_row_re.match(line):
             flush_current()
             if table_sep_re.match(line):
@@ -159,13 +157,11 @@ def extract_questions_from_page(page_text: str) -> list[str]:
             current_parts.append(line)
             continue
 
-        # Flush before a new section heading
         if heading_start_re.match(line):
             flush_current()
             current_parts = [line]
             continue
 
-        # Pipe-separated math items on one line
         if "|" in line and "$$" in line:
             flush_current()
             for part in line.split("|"):
@@ -174,7 +170,6 @@ def extract_questions_from_page(page_text: str) -> list[str]:
                     questions.append(re.sub(r"\${3,}", "$$", part))
             continue
 
-        # Multiple parenthesized items like "(1) ... (2) ..." on a single line
         paren_matches = list(paren_item_re.finditer(line))
         if len(paren_matches) > 1:
             flush_current()
@@ -190,7 +185,6 @@ def extract_questions_from_page(page_text: str) -> list[str]:
                     questions.append(item_str)
             continue
 
-        # Inline numbered math expressions like "1 $$...$$ 2 $$...$$"
         if "$$" in line and re.search(r"(?:^|\s)\d{1,2}\s+\$\$", line):
             flush_current()
             split_math = inline_subitem_re.sub(r"\n\1 $$", line)
@@ -200,24 +194,20 @@ def extract_questions_from_page(page_text: str) -> list[str]:
                     questions.append(re.sub(r"\${3,}", "$$", part))
             continue
 
-        # Option lines stay attached to the active question stem
         if option_line_re.match(line):
             in_options = True
             current_parts.append(line)
             continue
 
-        # New numbered/parenthesized question starts a fresh item
         if question_start_re.match(line):
             flush_current()
             current_parts = [line]
             continue
 
-        # Keep wrapped continuation lines inside options or short exam tags like "(Luxor 05)"
         if in_options or re.match(r"^\([^)]+\)$", line):
             current_parts.append(line)
             continue
 
-        # Start a new item if previous ended a standalone question and this line starts a fresh prompt
         if current_parts:
             prev_joined = " ".join(current_parts)
             if (
@@ -232,7 +222,6 @@ def extract_questions_from_page(page_text: str) -> list[str]:
 
     flush_current()
 
-    # Deduplicate while preserving order
     seen = set()
     unique_questions: list[str] = []
     for q in questions:
@@ -252,7 +241,6 @@ if "sidebar_update_key" not in st.session_state:
 if "messages_data" not in st.session_state:
     st.session_state["messages_data"] = []
 
-# Initialize carried-over page context and turn counter
 if "carried_over_pages" not in st.session_state:
     reset_page_memory()
 
@@ -272,21 +260,19 @@ def get_textbook_page(page_num: int):
     active_pages = st.session_state.get("carried_over_pages", [])
 
     grade = st.session_state.get("filter_grade")
-    subject_label = st.session_state.get("filter_subject")
-    subject = SUBJECTS.get(subject_label) if subject_label else None
+    subject_code = st.session_state.get("filter_subject_code")
     category = st.session_state.get("filter_category_code") or "external_book"
 
-    # The Assessments Book is published by the Ministry of Education
     publisher = (
         "moe"
         if category == "assessments_book"
-        else get_target_publisher(grade, subject)
+        else get_target_publisher(grade, subject_code)
     )
 
     return rag_service.get_textbook_page(
         page_num=page_num,
         grade=grade,
-        subject=subject,
+        subject=subject_code,
         category=category,
         book_publisher=publisher,
         active_pages=active_pages,
@@ -313,22 +299,24 @@ def update_local_chat_title(chat_id: str, new_title: str):
                 break
 
 
-@st.dialog("Rename this chat")
+@st.dialog(t("chat.sidebar.rename_dialog_title"))
 def rename_chat(chat_id: str, current_title: str, counter: int):
     with st.form(
         key=f"rename_chat_form_{chat_id}_{counter}", border=False, clear_on_submit=False
     ):
         new_chat_title = st.text_input(
-            "New chat name",
+            t("chat.sidebar.rename_label"),
             value=current_title,
             icon="✍️",
             label_visibility="collapsed",
         )
         col_save, col_cancel = st.columns(2, wrap=False)
         submitted = col_save.form_submit_button(
-            "Save", type="primary", use_container_width=True
+            t("chat.sidebar.save_btn"), type="primary", use_container_width=True
         )
-        cancelled = col_cancel.form_submit_button("Cancel", use_container_width=True)
+        cancelled = col_cancel.form_submit_button(
+            t("chat.sidebar.cancel_btn"), use_container_width=True
+        )
 
     if cancelled:
         st.rerun()
@@ -336,7 +324,7 @@ def rename_chat(chat_id: str, current_title: str, counter: int):
     if submitted:
         cleaned_title = new_chat_title.strip()
         if not cleaned_title:
-            st.warning("Chat name cannot be empty.")
+            st.warning(t("chat.sidebar.empty_name_warning"))
             return
 
         if cleaned_title != current_title:
@@ -365,7 +353,6 @@ def render_sidebar_chats():
         if chats:
             counter = st.session_state.get("sidebar_update_key", 0)
             for chat in chats:
-
                 with st.container(
                     border=False,
                     horizontal=True,
@@ -388,7 +375,7 @@ def render_sidebar_chats():
 
                     with st.popover(":material/more_vert:", key=popover_key, width=40):
                         if st.button(
-                            "Rename",
+                            t("chat.sidebar.rename_btn"),
                             key=f"rename_chat_btn_{chat['id']}_{counter}",
                             icon=":material/edit:",
                             use_container_width=True,
@@ -398,7 +385,7 @@ def render_sidebar_chats():
                             rename_chat(chat["id"], chat["title"], counter)
 
                         if st.button(
-                            "Delete",
+                            t("chat.sidebar.delete_btn"),
                             key=f"del_{chat['id']}_{counter}",
                             icon=":material/delete:",
                             use_container_width=True,
@@ -409,46 +396,30 @@ def render_sidebar_chats():
                             clear_cached_chats()
 
                             st.session_state["sidebar_update_key"] = counter + 1
-                            # Keep the open chat unless it is the one deleted
                             if chat["id"] == st.session_state.get("current_chat_id"):
                                 start_new_chat()
                             st.rerun()
 
         else:
-            st.info("No chats found. Create your first one!")
+            st.info(t("chat.sidebar.no_chats"))
 
     else:
-        st.info("Sign in to save your chats.")
+        st.info(t("chat.sidebar.sign_in_to_save"))
 
 
-@st.dialog("Good to Know", icon=":material/info:")
+@st.dialog(t("chat.info_dialog.title"), icon=":material/info:")
 def chat_system_info():
-    st.markdown("""
-        :red-badge[:material/smart_toy: AI Disclaimer]  
-        LearnPeak uses AI and can make mistakes. Double-check important details.
-        """)
+    st.markdown(t("chat.info_dialog.disclaimer"))
 
-    st.subheader("Small Limitations")
-    st.caption("A quick heads-up on a few current limitations in Ask Your Book:")
+    st.subheader(t("chat.info_dialog.limitations_title"))
+    st.caption(t("chat.info_dialog.limitations_caption"))
 
-    st.markdown("""
-        :blue-badge[:material/image: Diagrams & Images]  
-        Right now, I can only read the :blue[**text**] from your book—not pictures or diagrams. If you have a question about a diagram, **snap a photo** and upload it directly in the chat!
+    st.markdown(t("chat.info_dialog.limitations_body"))
 
-        :orange-badge[:material/auto_stories: Revision Pages]  
-        Some end-of-unit revision pages aren't available in the digital book files yet, so I might not see those questions.
+    st.subheader(t("chat.info_dialog.tips_title"))
+    st.markdown(t("chat.info_dialog.tips_body"))
 
-        :violet-badge[:material/target: Focused Questions]  
-        I work best on **specific** lessons or topics. Asking me to cover the whole book at once (like a full-book quiz) isn't supported yet.
-        """)
-
-    st.subheader("Tips")
-    st.markdown("""
-            :green-badge[:material/grading: Grading Answers]  
-            When uploading your answers to be graded, mention a page number or choose filters for **best results**.
-            """)
-
-    if st.button("Got it!", type="primary", use_container_width=True):
+    if st.button(t("chat.info_dialog.got_it_btn"), type="primary", use_container_width=True):
         st.rerun()
 
 
@@ -547,19 +518,15 @@ def _open_book_contents_from_popover():
     st.rerun("fragment")
 
 
-@st.dialog("Book Contents", icon=":material/menu_book:")
+@st.dialog(t("chat.book_contents.title"), icon=":material/menu_book:")
 def book_contents():
     grade_code = st.session_state.get("filter_grade")
-    subject_label = st.session_state.get("filter_subject")
-    subj_code = (
-        SUBJECTS.get(subject_label)
-        if subject_label and subject_label in SUBJECTS
-        else None
-    )
+    subj_code = st.session_state.get("filter_subject_code")
 
-    raw_grade_label = get_key_by_value(GRADES, grade_code) or (grade_code or "Grade")
+    raw_grade_label = t(f"grades.{grade_code}") if grade_code in GRADE_CODES else (grade_code or t("chat.book_contents.default_grade"))
+    raw_subj_label = t(f"subjects.{subj_code}") if subj_code in SUBJECT_CODES else (subj_code or t("chat.book_contents.default_subject"))
     clean_grade_label = _strip_leading_emoji(raw_grade_label)
-    clean_subj_label = _strip_leading_emoji(subject_label or "Subject")
+    clean_subj_label = _strip_leading_emoji(raw_subj_label)
 
     default_pub_code = (
         DEFAULT_PUBLISHERS.get(grade_code, {}).get(subj_code)
@@ -567,16 +534,13 @@ def book_contents():
         else None
     )
     raw_pub_label = (
-        get_key_by_value(BOOK_PUBLISHERS, default_pub_code)
-        if default_pub_code
-        else None
+        t(f"publishers.{default_pub_code}")
+        if default_pub_code in BOOK_PUBLISHER_CODES
+        else default_pub_code
     )
-    clean_pub_label = _strip_leading_emoji(raw_pub_label or default_pub_code or "")
+    clean_pub_label = _strip_leading_emoji(raw_pub_label or "")
 
-    st.caption(
-        "Reference structure based on LearnPeak's default external book "
-        "for your selected grade and subject."
-    )
+    st.caption(t("chat.book_contents.caption"))
 
     c1, c2 = st.columns(2)
     with c1:
@@ -589,8 +553,8 @@ def book_contents():
     units = toc_data.get("units") if isinstance(toc_data, dict) else None
 
     if not isinstance(units, list) or not units:
-        st.info("No book structure is available yet for this grade and subject.")
-        if st.button("Close", type="primary", use_container_width=True):
+        st.info(t("chat.book_contents.no_structure"))
+        if st.button(t("chat.book_contents.close_btn"), type="primary", use_container_width=True):
             st.rerun()
         return
 
@@ -601,12 +565,15 @@ def book_contents():
 
     for idx, unit in enumerate(sorted_units):
         u_num = int(unit["unit_num"])
-        u_title = str(unit.get("title") or f"Unit {u_num}").strip()
+        u_title = str(unit.get("title") or t("chat.book_contents.unit_fallback", num=u_num)).strip()
         lessons = unit.get("lessons") if isinstance(unit.get("lessons"), list) else []
 
-        with st.expander(f"Unit {u_num} — {u_title}", expanded=(idx == 0)):
+        with st.expander(
+            t("chat.book_contents.unit_heading", num=u_num, title=u_title),
+            expanded=(idx == 0),
+        ):
             if not lessons:
-                st.caption("No lessons listed under this unit.")
+                st.caption(t("chat.book_contents.no_lessons"))
             else:
                 sorted_lessons = sorted(
                     [
@@ -618,13 +585,15 @@ def book_contents():
                 )
                 for lesson in sorted_lessons:
                     l_num = int(lesson["lesson_num"])
-                    l_title = str(lesson.get("title") or f"Lesson {l_num}").strip()
-                    st.markdown(f":green-badge[Lesson {l_num}] {l_title}")
+                    l_title = str(
+                        lesson.get("title") or t("chat.book_contents.lesson_fallback", num=l_num)
+                    ).strip()
+                    st.markdown(
+                        f":green-badge[{t('chat.book_contents.lesson_badge', num=l_num)}] {l_title}"
+                    )
 
-    st.caption(
-        "Tip: Pick the Unit and Lesson numbers in the filter menu to narrow answers."
-    )
-    if st.button("Got it!", type="primary", use_container_width=True):
+    st.caption(t("chat.book_contents.tip"))
+    if st.button(t("chat.info_dialog.got_it_btn"), type="primary", use_container_width=True):
         st.rerun()
 
 
@@ -647,7 +616,7 @@ with st.sidebar:
 
     with st.container(border=False, horizontal=True, wrap=False, gap="xsmall"):
         if st.button(
-            "Menu", icon=":material/format_list_bulleted:", use_container_width=True
+            t("chat.sidebar.menu_btn"), icon=":material/format_list_bulleted:", use_container_width=True
         ):
             st.switch_page("pages/features/chat_menu.py")
 
@@ -658,7 +627,7 @@ with st.sidebar:
         )
 
     if st.button(
-        "New chat",
+        t("chat.sidebar.new_chat_btn"),
         key="new_chat_btn",
         help="Ctrl + Shift + O",
         type="primary",
@@ -669,7 +638,7 @@ with st.sidebar:
         start_new_chat()
         st.rerun()
 
-    st.caption("Your chats")
+    st.caption(t("chat.sidebar.your_chats"))
 
     current_chat_input = st.session_state.get("main_chat_input")
     is_creating_new_chat = bool(current_chat_input) and not st.session_state.get(
@@ -682,12 +651,6 @@ with st.sidebar:
             render_sidebar_chats()
     else:
         render_sidebar_chats()
-
-
-ERROR_MESSAGE = (
-    "An error occurred while generating your response. "
-    "Please try again later or reload the app."
-)
 
 
 # --- Chat UI Functions ---
@@ -742,7 +705,6 @@ def add_rtl_styles():
 
 add_rtl_styles()
 
-# Restarts on every script run, so container keys stay unique and stable
 _direction_keys = count()
 
 
@@ -756,12 +718,13 @@ def render_file_attachments(files_list: list[dict]):
         return
 
     icon_map = {"pdf": "📄", "image": "🖼️", "code": "💻", "document": "📝"}
+    default_name = t("chat.attachments.default_name")
 
     cols = st.columns(min(len(files_list), 4))
     for idx, file_data in enumerate(files_list):
         category = file_data.get("file_type_category", "document")
         icon = icon_map.get(category, "📎")
-        file_name = file_data.get("file_name", "Attachment")
+        file_name = file_data.get("file_name", default_name)
 
         display_name = file_name[:20] + "..." if len(file_name) > 23 else file_name
 
@@ -783,6 +746,8 @@ def render_ai_response(response: str):
 
 
 def render_messages(messages_data: list):
+    fallback_error = t("chat.errors.generic")
+
     for idx, msg in enumerate(messages_data):
         msg: dict
 
@@ -799,15 +764,14 @@ def render_messages(messages_data: list):
             failed = bool(msg.get("error") or msg.get("is_error"))
 
             with st.status(
-                "Could not complete response" if failed else "Done",
+                t("chat.status.failed") if failed else t("chat.status.done"),
                 state="error" if failed else "complete",
             ):
                 if thoughts:
                     st.markdown(thoughts)
                 elif not failed:
-                    st.info("No thinking was used here.")
+                    st.info(t("chat.status.no_thinking"))
 
-            # A failed answer may still have text that arrived before the error
             if msg.get("content"):
                 render_ai_response(msg["content"])
 
@@ -817,10 +781,10 @@ def render_messages(messages_data: list):
                     err_info.get("message")
                     if isinstance(err_info, dict)
                     else str(err_info)
-                ) or ERROR_MESSAGE
+                ) or fallback_error
                 st.error(err_text)
             elif msg.get("is_error"):
-                st.error(ERROR_MESSAGE)
+                st.error(fallback_error)
 
             st.space(15)
 
@@ -849,53 +813,38 @@ def render_filter_popover(scope_label):
     with st.popover(
         "",
         icon="➕",
-        help="Apply filters to get better results",
+        help=t("chat.filters.popover_help"),
         key=FILTER_POPOVER_KEY,
         on_change="rerun",
     ):
         menu_choice = st.session_state.get("menu_choice", "all_grades")
 
         with st.container(border=False, horizontal=True, wrap=False, gap="xsmall"):
-            grade_options = list(GRADES.keys())
-            default_index = 0
-
+            default_grade_index = 0
             if (
                 "filter_grade_select" in st.session_state
-                and st.session_state["filter_grade_select"] in grade_options
+                and st.session_state["filter_grade_select"] in GRADE_CODES
             ):
-                default_index = grade_options.index(
+                default_grade_index = GRADE_CODES.index(
                     st.session_state["filter_grade_select"]
                 )
-            elif user and user.get("grade"):
-                user_grade_label = get_key_by_value(GRADES, user["grade"])
-                if user_grade_label in grade_options:
-                    default_index = grade_options.index(user_grade_label)
+            elif user and user.get("grade") in GRADE_CODES:
+                default_grade_index = GRADE_CODES.index(user["grade"])
 
-            selected_grade_label = st.selectbox(
-                "🎓 Grade",
-                options=grade_options,
-                index=default_index if grade_options else None,
+            selected_grade_code = st.selectbox(
+                t("chat.filters.grade_label"),
+                options=GRADE_CODES,
+                index=default_grade_index if GRADE_CODES else None,
+                format_func=lambda code: t(f"grades.{code}"),
                 key="filter_grade_select",
             )
 
-            grade_filter = (
-                GRADES.get(selected_grade_label) if selected_grade_label else None
-            )
-            st.session_state["filter_grade"] = grade_filter
+            st.session_state["filter_grade"] = selected_grade_code
 
-            if selected_grade_label:
-                allowed_codes = set()
-                g_code = GRADES.get(selected_grade_label)
-                if g_code:
-                    allowed_codes.update(GRADE_SUBJECTS.get(g_code, []))
-
-                available_subjects_dict = {
-                    k: v for k, v in SUBJECTS.items() if v in allowed_codes
-                }
+            if selected_grade_code:
+                subject_options = get_subject_codes_for_grade(selected_grade_code)
             else:
-                available_subjects_dict = SUBJECTS
-
-            subject_options = list(available_subjects_dict.keys())
+                subject_options = SUBJECT_CODES
 
             default_subject_index = 0
             if (
@@ -905,29 +854,21 @@ def render_filter_popover(scope_label):
                 default_subject_index = subject_options.index(
                     st.session_state["filter_subject_select"]
                 )
-            elif menu_choice != "all_grades":
-                chosen_subject_label = get_key_by_value(SUBJECTS, menu_choice)
-                if (
-                    chosen_subject_label
-                    and chosen_subject_label in available_subjects_dict
-                ):
-                    default_subject_index = subject_options.index(chosen_subject_label)
+            elif menu_choice != "all_grades" and menu_choice in subject_options:
+                default_subject_index = subject_options.index(menu_choice)
 
-            selected_subject = st.selectbox(
-                "📚 Subject",
+            selected_subject_code = st.selectbox(
+                t("chat.filters.subject_label"),
                 options=subject_options,
                 index=default_subject_index if subject_options else None,
+                format_func=lambda code: t(f"subjects.{code}"),
                 key="filter_subject_select",
             )
 
-            st.session_state["filter_subject"] = selected_subject
+            st.session_state["filter_subject_code"] = selected_subject_code
+            st.session_state["filter_subject"] = selected_subject_code
 
-        subj_code = (
-            SUBJECTS.get(selected_subject)
-            if selected_subject and selected_subject in SUBJECTS
-            else None
-        )
-        toc_data = get_subject_toc(grade_filter, subj_code)
+        toc_data = get_subject_toc(selected_grade_code, selected_subject_code)
 
         with st.container(
             border=False,
@@ -936,68 +877,71 @@ def render_filter_popover(scope_label):
             vertical_alignment="bottom",
             gap="xsmall",
         ):
-            cat_dict = CATEGORIES
-            category_options = list(cat_dict.keys())
+            category_options = list(CATEGORIES.values())
 
-            selected_category_label = st.selectbox(
-                "🏷️ Category",
+            selected_category_code = st.selectbox(
+                t("chat.filters.category_label"),
                 options=category_options,
                 index=0,
+                format_func=lambda code: t(f"categories.{code}"),
                 key="filter_category",
             )
-            st.session_state["filter_category_code"] = cat_dict.get(
-                selected_category_label
-            )
+            st.session_state["filter_category_code"] = selected_category_code
 
             st.button(
                 "",
                 icon=":material/menu_book:",
                 on_click=_open_book_contents_from_popover,
-                help="View book contents (units & lessons)",
+                help=t("chat.filters.book_contents_help"),
             )
 
         unit_options, lesson_options = get_unit_and_lesson_options(toc_data, [])
-        unit_choices = ["All"] + [u for u in unit_options if u != "All"]
+        unit_choices = ["all"] + [u for u in unit_options if u != "all"]
 
-        current_unit = st.session_state.get("filter_unit_raw", "All")
+        current_unit = st.session_state.get("filter_unit_raw", "all")
         if current_unit not in unit_choices:
-            current_unit = "All"
-            st.session_state["filter_unit_raw"] = "All"
+            current_unit = "all"
+            st.session_state["filter_unit_raw"] = "all"
 
         with st.container(border=False, horizontal=True, wrap=False, gap="xsmall"):
             selected_unit = st.selectbox(
-                "📌 Unit",
+                t("chat.filters.unit_label"),
                 options=unit_choices,
+                format_func=lambda u: t("chat.filters.all_option") if u == "all" else str(u),
                 key="filter_unit_raw",
             )
             st.session_state["filter_unit"] = (
-                [] if selected_unit == "All" else [int(selected_unit)]
+                [] if selected_unit == "all" else [int(selected_unit)]
             )
 
-            active_units = [selected_unit] if selected_unit != "All" else []
+            active_units = [selected_unit] if selected_unit != "all" else []
             _, lesson_options = get_unit_and_lesson_options(toc_data, active_units)
-            lesson_choices = ["All"] + [l for l in lesson_options if l != "All"]
+            lesson_choices = ["all"] + [l for l in lesson_options if l != "all"]
 
-            if st.session_state.get("filter_lesson_raw", "All") not in lesson_choices:
-                st.session_state["filter_lesson_raw"] = "All"
+            if st.session_state.get("filter_lesson_raw", "all") not in lesson_choices:
+                st.session_state["filter_lesson_raw"] = "all"
 
             selected_lesson = st.selectbox(
-                "📝 Lesson",
+                t("chat.filters.lesson_label"),
                 options=lesson_choices,
+                format_func=lambda l: t("chat.filters.all_option") if l == "all" else str(l),
                 key="filter_lesson_raw",
             )
             st.session_state["filter_lesson"] = (
-                [] if selected_lesson == "All" else [int(selected_lesson)]
+                [] if selected_lesson == "all" else [int(selected_lesson)]
             )
 
-    # Show what is being searched, without opening the popover
-    scope = [selected_grade_label, selected_subject]
+    scope = []
+    if selected_grade_code:
+        scope.append(t(f"grades.{selected_grade_code}"))
+    if selected_subject_code:
+        scope.append(t(f"subjects.{selected_subject_code}"))
     if st.session_state.get("filter_category_code") == "assessments_book":
-        scope.append(selected_category_label)
-    if selected_unit != "All":
-        scope.append(f"Unit {selected_unit}")
-    if selected_lesson != "All":
-        scope.append(f"Lesson {selected_lesson}")
+        scope.append(t("categories.assessments_book"))
+    if selected_unit != "all":
+        scope.append(t("chat.filters.unit_scope", num=selected_unit))
+    if selected_lesson != "all":
+        scope.append(t("chat.filters.lesson_scope", num=selected_lesson))
     scope_label.caption(" · ".join(str(item) for item in scope if item))
 
     if st.session_state.pop("open_book_contents_dialog", False):
@@ -1012,7 +956,7 @@ with st.bottom:
 
     with col2:
         user_input = st.chat_input(
-            "Ask something...",
+            t("chat.input.placeholder"),
             key="main_chat_input",
             max_upload_size=45,
             accept_file="multiple",
@@ -1045,7 +989,7 @@ def get_filters(
     filter_conditions = []
 
     grade_code = st.session_state.get("filter_grade")
-    subject_label = st.session_state.get("filter_subject")
+    subj_code = st.session_state.get("filter_subject_code")
     category_code = (
         category_override
         if category_override is not None
@@ -1068,8 +1012,7 @@ def get_filters(
             FieldCondition(key="grade", match=MatchAny(any=[grade_code]))
         )
 
-    if subject_label and subject_label in SUBJECTS:
-        subj_code = SUBJECTS[subject_label]
+    if subj_code:
         filter_conditions.append(
             FieldCondition(key="subject", match=MatchAny(any=[subj_code]))
         )
@@ -1369,13 +1312,13 @@ if user_input:
 
     files_metadata = []
     if uploaded_files:
-        with st.spinner("Uploading files..."):
+        with st.spinner(t("chat.uploading_files")):
             files_metadata = rag_service.upload_and_register_files(uploaded_files)
 
         uploaded_names = {info["file_name"] for info in files_metadata}
         failed_names = [f.name for f in uploaded_files if f.name not in uploaded_names]
         if failed_names:
-            st.warning(f"Could not read: {', '.join(failed_names)}")
+            st.warning(t("chat.could_not_read", files=", ".join(failed_names)))
 
     if user and not st.session_state.get("current_chat_id"):
         clear_cached_chats()
@@ -1402,7 +1345,7 @@ if user_input:
     status_ph = st.empty()
 
     with status_ph:
-        status_box = st.status("Thinking...", expanded=False)
+        status_box = st.status(t("chat.status.thinking"), expanded=False)
         thought_ph = status_box.empty()
 
     accumulated_thoughts: list[str] = []
@@ -1417,15 +1360,14 @@ if user_input:
         if thoughts:
             thought_ph.markdown(thoughts)
         else:
-            st.info("No thinking was used here.")
+            st.info(t("chat.status.no_thinking"))
 
     try:
         search_query = build_search_query(user_query, messages_data[:-1])
 
-        # Pages carried over belong to one grade, subject and category
         current_scope = (
             st.session_state.get("filter_grade"),
-            st.session_state.get("filter_subject"),
+            st.session_state.get("filter_subject_code"),
             st.session_state.get("filter_category_code"),
         )
         if st.session_state.get("carried_over_scope") not in (None, current_scope):
@@ -1434,7 +1376,6 @@ if user_input:
         current_requested_pages = extract_requested_pages(user_query)
         has_new_requested_pages = bool(current_requested_pages)
 
-        # --- Carry-Over Logic ---
         if has_new_requested_pages:
             st.session_state["carried_over_pages"] = current_requested_pages
             st.session_state["carried_over_sources_payload"] = {}
@@ -1455,20 +1396,14 @@ if user_input:
                 should_clear_after_turn = True
 
         filter_grade_code = st.session_state.get("filter_grade")
-        selected_subject_label = st.session_state.get("filter_subject")
         category_code = st.session_state.get("filter_category_code")
-        subj_code = (
-            SUBJECTS.get(selected_subject_label)
-            if selected_subject_label and selected_subject_label in SUBJECTS
-            else None
-        )
+        subj_code = st.session_state.get("filter_subject_code")
 
         target_publisher = get_target_publisher(filter_grade_code, subj_code)
 
         manual_units = st.session_state.get("filter_unit") or []
         manual_lessons = st.session_state.get("filter_lesson") or []
 
-        # --- ROUTING & RETRIEVAL STRATEGY ---
         if requested_pages:
             if has_new_requested_pages:
                 sources_payload = collect_pages_payload(
@@ -1480,7 +1415,6 @@ if user_input:
                     category_code=category_code,
                 )
             else:
-                # Follow-up turn within carry-over window, refresh related chunks with current query
                 carried_mode = prev_payload.get("page_mode", "explanation")
                 refreshed_related = rag_service.search(
                     search_query,
@@ -1494,7 +1428,6 @@ if user_input:
                     "related_chunks": refreshed_related,
                 }
         else:
-            # No page mentioned: search with user's actual input
             search_filters = get_filters(
                 unit_num_override=manual_units if manual_units else None,
                 lesson_num_override=manual_lessons if manual_lessons else None,
@@ -1527,7 +1460,7 @@ if user_input:
 
         active_filters = {
             "grade": st.session_state.get("filter_grade"),
-            "subject": st.session_state.get("filter_subject"),
+            "subject": st.session_state.get("filter_subject_code"),
             "category": st.session_state.get("filter_category_code"),
             "unit": st.session_state.get("filter_unit"),
             "lesson": st.session_state.get("filter_lesson"),
@@ -1550,7 +1483,6 @@ if user_input:
         else:
             dynamic_models = GEMINI_LITE_FIRST
 
-        # Signed-in chats stay in "title mode" until a title is saved
         needs_title = bool(user) and st.session_state.get("chat_needs_title", False)
 
         if needs_title:
@@ -1571,7 +1503,7 @@ if user_input:
             sanitized_response = rag_service.sanitize_latex(full_response)
             sanitized_response = sanitized_response.replace("\n", "  \n")
 
-            status_box.update(label="Done", state="complete", expanded=None)
+            status_box.update(label=t("chat.status.done"), state="complete", expanded=None)
             render_ai_response(sanitized_response)
 
             assistant_msg_dict = {
@@ -1621,15 +1553,14 @@ if user_input:
                     yield chunk
 
             with stream_container:
-                # The answer follows the student's language, so start with that
                 with direction_container(user_query):
                     st.write_stream(stream_and_collect())
 
             raw_accumulated = rf"{''.join(accumulated_chunks)}"
             if not raw_accumulated.strip():
-                raise RuntimeError("The model returned an empty response")
+                raise RuntimeError(t("chat.errors.empty_response"))
 
-            status_box.update(label="Done", state="complete", expanded=None)
+            status_box.update(label=t("chat.status.done"), state="complete", expanded=None)
 
             sanitized_response = rag_service.sanitize_latex(raw_accumulated)
             sanitized_response = sanitized_response.replace("\n", "  \n")
@@ -1664,18 +1595,17 @@ if user_input:
         print(traceback.format_exc())
 
         if messages_data[-1] is not user_msg_dict:
-            # The answer was generated; a later step (such as saving) failed
-            st.warning(
-                "Your answer is ready, but it may not have been saved to your chat history."
-            )
+            st.warning(t("chat.errors.unsaved_warning"))
         else:
-            error = {"message": getattr(e, "user_message", None) or ERROR_MESSAGE}
+            error = {
+                "message": getattr(e, "user_message", None) or t("chat.errors.generic")
+            }
             partial_response = rag_service.sanitize_latex(
                 "".join(accumulated_chunks)
             ).replace("\n", "  \n")
             thoughts = "".join(accumulated_thoughts)
 
-            status_box.update(label="Could not complete response", state="error")
+            status_box.update(label=t("chat.status.failed"), state="error")
             messages_data.append(
                 {
                     "role": "assistant",
@@ -1686,7 +1616,6 @@ if user_input:
             )
             st.error(error["message"])
 
-            # Don't let a rejected attachment break every later message
             if getattr(e, "bad_request", False):
                 user_msg_dict["files"] = None
 
@@ -1712,4 +1641,4 @@ if user_input:
     st.session_state["messages_data"] = messages_data
 
 elif not st.session_state.get("messages_data"):
-    st.header("How can I help you today?", text_alignment="center", anchor=False)
+    st.header(t("chat.welcome_header"), text_alignment="center", anchor=False)

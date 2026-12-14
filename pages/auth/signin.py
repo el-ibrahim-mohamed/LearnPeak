@@ -4,10 +4,11 @@ import time
 from datetime import datetime
 from typing import Literal
 from services.account.auth import Login, ForgotPassword
+from services.i18n import t
 
 # Set page config
 st.set_page_config(
-    page_title="Sign In - LearnPeak",
+    page_title=t("signin.page_title"),
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",
@@ -72,7 +73,6 @@ def navigate_to(step: str):
 
 
 def subtitle_markdown(subtitle: str, align: str = "center"):
-    # Subtitle
     st.markdown(
         f"""
         <h6 style='color: #2563EB; text-align: {align};'>
@@ -86,12 +86,14 @@ def subtitle_markdown(subtitle: str, align: str = "center"):
 def header_and_navigation_row(
     back_nav: str, title: str, subtitle: str, disable_back_btn: bool = False
 ):
-    # Navigation and Title
+    back_label = t("signin.nav.back")
+    reset_label = t("signin.nav.reset")
+
     if st.session_state.get("user_device_type", "mobile") == "mobile":
         col1, col2 = st.columns(2, wrap=False)
 
         if col1.button(
-            "Back", icon="🔙", use_container_width=True, disabled=disable_back_btn
+            back_label, icon="🔙", use_container_width=True, disabled=disable_back_btn
         ):
             if back_nav == STEP_METHOD:
                 reset_signup()
@@ -99,7 +101,7 @@ def header_and_navigation_row(
             else:
                 navigate_to(back_nav)
 
-        if col2.button("Reset", icon="🔄", use_container_width=True):
+        if col2.button(reset_label, icon="🔄", use_container_width=True):
             reset_signup()
             st.rerun()
 
@@ -108,7 +110,7 @@ def header_and_navigation_row(
     else:
         col1, col2, col3 = st.columns([1, 5, 1], vertical_alignment="bottom")
 
-        if col1.button("Back", icon="🔙"):
+        if col1.button(back_label, icon="🔙"):
             if back_nav == STEP_METHOD:
                 reset_signup()
                 st.rerun()
@@ -117,7 +119,7 @@ def header_and_navigation_row(
 
         col2.title(title, text_alignment="center", anchor=False)
 
-        if col3.button("Reset", icon="🔄"):
+        if col3.button(reset_label, icon="🔄"):
             reset_signup()
             st.rerun()
 
@@ -165,7 +167,6 @@ def methods_icons_css(icon_url: str, button_key: Literal["google_btn", "email_bt
             background-image: url('{icon_url}');
             background-repeat: no-repeat;
             background-size: contain;
-            
         }}
         </style>
         """)
@@ -190,10 +191,9 @@ st.markdown(
 
 
 def choose_method():
-    st.title("👋 Welcome Back", anchor=False)
+    st.title(t("signin.method.title"), anchor=False)
     " "
 
-    # Apply custom CSS to attach icons to the methods
     email_key = "email_btn"
     google_key = "google_btn"
 
@@ -224,13 +224,15 @@ def choose_method():
     )
 
     if st.button(
-        "**Continue with Email**",
+        t("signin.method.continue_email"),
         key=email_key,
         use_container_width=True,
     ):
         navigate_to(STEP_EMAIL)
 
-    if st.button("**Continue with Google**", key=google_key, use_container_width=True):
+    if st.button(
+        t("signin.method.continue_google"), key=google_key, use_container_width=True
+    ):
         cookies["google_auth_clicked_at"] = datetime.now().isoformat()
         cookies.save()
         time.sleep(0.4)
@@ -239,7 +241,7 @@ def choose_method():
 
     " "
     if st.button(
-        "**Don't have an account? :blue[Sign Up]**",
+        t("signin.method.no_account_signup"),
         type="tertiary",
         use_container_width=True,
     ):
@@ -252,23 +254,24 @@ def choose_method():
 
 
 def enter_email():
-
     header_and_navigation_row(
-        STEP_METHOD, "Create your account", "Enter your email address to continue."
+        STEP_METHOD,
+        t("signin.email.title"),
+        t("signin.email.subtitle"),
     )
 
     with st.form("signup_email_form", border=False):
         email = st.text_input(
-            "Email",
-            placeholder="Enter your email",
+            t("signin.email.label"),
+            placeholder=t("signin.email.placeholder"),
             label_visibility="collapsed",
             icon="📧",
-            type="email"
+            type="email",
         )
         error_ph = st.empty()
 
         submitted = st.form_submit_button(
-            "Continue",
+            t("signin.common.continue_btn"),
             type="primary",
             use_container_width=True,
         )
@@ -277,33 +280,26 @@ def enter_email():
         email = email.strip().lower()
 
         if not email:
-            st.error("❌ Email required")
+            st.error(t("signin.email.required"))
             st.stop()
 
         validation = login.email_matches(email)
 
         if not validation:
-            error_ph.error("This email is not registered.")
+            error_ph.error(t("signin.email.not_registered"))
             st.session_state["show_signup_offer"] = True
 
         else:
-            # Save the user_uid in session state
             st.session_state["login_user_uid"] = validation
 
-            # Send verification code
-            with error_ph.spinner("Sending code..."):
+            with error_ph.spinner(t("signin.email.sending_code")):
                 login.send_otp(email)
 
             st.session_state["last_resend_time"] = time.time()
-
-            # Save email for following steps
             st.session_state["login_email"] = email
-
-            # Move to OTP verification
             navigate_to(STEP_VERIFY)
 
     if st.session_state.get("show_signup_offer", False):
-        # Center the button AND increase its font-size to 16px
         st.html("""
             <style>
             .st-key-signup_offer_btn {
@@ -319,7 +315,7 @@ def enter_email():
         """)
 
         if st.button(
-            "New here? :blue[Create an account to get started.]",
+            t("signin.email.signup_offer"),
             key="signup_offer_btn",
             type="tertiary",
         ):
@@ -333,20 +329,18 @@ def enter_email():
 
 
 def verify_email():
-
     email: str = st.session_state["login_email"]
 
     header_and_navigation_row(
         STEP_EMAIL,
-        "Verify your email",
-        f"We sent a 6-digit verification code to<br><b>{email}</b>",
+        t("signin.verify.title"),
+        t("signin.verify.subtitle", email=email),
     )
 
     with st.form("email_verification_form", border=False):
-
         otp = st.text_input(
-            "Verification code",
-            placeholder="Enter the 6-digit code",
+            t("signin.verify.code_label"),
+            placeholder=t("signin.verify.code_placeholder"),
             label_visibility="collapsed",
             icon="🔐",
             max_chars=6,
@@ -355,7 +349,7 @@ def verify_email():
         status_ph = st.empty()
 
         submitted = st.form_submit_button(
-            "Continue",
+            t("signin.common.continue_btn"),
             type="primary",
             use_container_width=True,
         )
@@ -364,18 +358,17 @@ def verify_email():
         otp = otp.strip()
 
         if not otp:
-            status_ph.error("❌ Verification code required")
+            status_ph.error(t("signin.verify.code_required"))
             return
 
         validation = login.validate_otp(email, otp)
 
         if validation is not True:
-            status_ph.error(f"❌ {validation}")
+            status_ph.error(t("signin.common.error_prefix", message=validation))
             return
 
-        status_ph.success("Login successful. Good to see you!")
+        status_ph.success(t("signin.verify.success"))
 
-        # Save cookies
         auth_cookie_name = st.secrets["cookies"]["AUTH_NAME"]
         user_uid_cookie_name = st.secrets["cookies"]["USER_UID_NAME"]
 
@@ -385,7 +378,6 @@ def verify_email():
 
         time.sleep(1)
 
-        # Redirect back to the home page
         st.switch_page("pages/root/home.py")
 
     # ---------------------------------------------------------
@@ -394,20 +386,20 @@ def verify_email():
 
     RESEND_COOLDOWN = 30
 
-    if st.button("\u00a0:blue[Resend Code]", type="tertiary"):
+    if st.button(t("signin.verify.resend_btn"), type="tertiary"):
         last_sent = st.session_state.get("last_resend_time", 0)
         elapsed = time.time() - last_sent
 
         if elapsed < RESEND_COOLDOWN:
             remaining = int(RESEND_COOLDOWN - elapsed)
             st.toast(
-                f"Please wait :red[{remaining}s] before requesting a new code.",
+                t("signin.verify.cooldown_toast", seconds=remaining),
                 icon="⏳",
             )
         else:
             login.send_otp(email)
             st.session_state["last_resend_time"] = time.time()
-            st.toast("Verification code sent!", icon="📩")
+            st.toast(t("signin.verify.resent_toast"), icon="📩")
 
 
 # ---------------------------------------------------------
@@ -416,12 +408,12 @@ def verify_email():
 
 
 def forgot_pwd_email():
-    st.title("🔑 Reset Password", anchor=False)
+    st.title(t("signin.forgot.email_title"), anchor=False)
     " "
 
     id = st.text_input(
-        "Email or Username",
-        placeholder="Email or Username",
+        t("signin.forgot.id_label"),
+        placeholder=t("signin.forgot.id_placeholder"),
         label_visibility="collapsed",
         icon="📧",
     )
@@ -431,22 +423,20 @@ def forgot_pwd_email():
 
     col1, col2 = st.columns(2, wrap=False)
     with col1:
-        if st.button("Send Reset Code", type="primary", use_container_width=True):
+        if st.button(
+            t("signin.forgot.send_code_btn"), type="primary", use_container_width=True
+        ):
             if not id.strip():
-                status_ph.error("❌ Please enter your email or username.")
+                status_ph.error(t("signin.forgot.id_required"))
             else:
                 user_uid, username, user_email = forgot_password.find_user_by_id(
                     id.strip()
                 )
 
-                # Show generic message (security: don't reveal if account exists)
-                status_ph.info(
-                    "✅ If this account exists, you'll receive a reset code via email"
-                )
+                status_ph.info(t("signin.forgot.generic_sent"))
 
                 if user_uid and user_email:
                     forgot_password.send_reset_otp(user_uid, username, user_email)
-                    # st.session_state["forgot_pwd_username"] = username
                     st.session_state["forgot_pwd_user_uid"] = user_uid
                     st.session_state["forgot_pwd_email"] = user_email
                     time.sleep(0.5)
@@ -456,7 +446,7 @@ def forgot_pwd_email():
 
     with col2:
         if st.button(
-            "🔙 Back to Sign In",
+            t("signin.forgot.back_to_signin"),
             type="tertiary",
             use_container_width=True,
         ):
@@ -465,15 +455,15 @@ def forgot_pwd_email():
 
 
 def forgot_pwd_otp():
-    st.title("✨ Verify Code", anchor=False)
+    st.title(t("signin.forgot.otp_title"), anchor=False)
     " "
 
-    st.markdown("##### Enter the 6-digit code sent to your email.")
+    st.markdown(t("signin.forgot.otp_prompt"))
     " "
 
     otp = st.text_input(
-        "Reset Code",
-        placeholder="000000",
+        t("signin.forgot.otp_label"),
+        placeholder=t("signin.forgot.otp_placeholder"),
         label_visibility="collapsed",
         icon="🔐",
         max_chars=6,
@@ -484,9 +474,11 @@ def forgot_pwd_otp():
 
     col1, col2 = st.columns(2, wrap=False)
     with col1:
-        if st.button("Verify Code", type="primary", use_container_width=True):
+        if st.button(
+            t("signin.forgot.verify_code_btn"), type="primary", use_container_width=True
+        ):
             if not otp or len(otp) != 6:
-                status_ph.error("❌ Please enter a 6-digit code")
+                status_ph.error(t("signin.forgot.otp_invalid_length"))
             else:
                 if st.session_state.get("forgot_pwd_username"):
                     validation = forgot_password.validate_reset_otp(
@@ -499,13 +491,15 @@ def forgot_pwd_otp():
                         time.sleep(0.5)
                         st.rerun()
                     else:
-                        status_ph.error(f"❌ {validation}")
+                        status_ph.error(
+                            t("signin.common.error_prefix", message=validation)
+                        )
                 else:
-                    status_ph.error("❌ Invalid OTP")
+                    status_ph.error(t("signin.forgot.otp_invalid"))
 
     with col2:
         if st.button(
-            "🔙 Back",
+            t("signin.forgot.back_btn"),
             type="tertiary",
             use_container_width=True,
         ):
@@ -514,21 +508,21 @@ def forgot_pwd_otp():
 
 
 def forgot_pwd_reset_pwd():
-    st.title("🔐 Create New Password", anchor=False)
+    st.title(t("signin.forgot.reset_title"), anchor=False)
     " "
 
     new_password = st.text_input(
-        "New Password",
+        t("signin.forgot.new_password_label"),
         type="password",
-        placeholder="Enter your new password",
+        placeholder=t("signin.forgot.new_password_placeholder"),
         label_visibility="collapsed",
         icon="🔏",
     )
 
     password_confirm = st.text_input(
-        "Confirm Password",
+        t("signin.forgot.confirm_password_label"),
         type="password",
-        placeholder="Confirm your new password",
+        placeholder=t("signin.forgot.confirm_password_placeholder"),
         label_visibility="collapsed",
         icon="🔏",
     )
@@ -536,30 +530,30 @@ def forgot_pwd_reset_pwd():
     status_ph = st.empty()
     " "
 
-    if st.button("Reset Password", type="primary", use_container_width=True):
-        # Validate password
+    if st.button(
+        t("signin.forgot.reset_password_btn"), type="primary", use_container_width=True
+    ):
         validation = forgot_password.validate_password(new_password)
         if validation is not True:
-            status_ph.error(f"❌ {validation}")
+            status_ph.error(t("signin.common.error_prefix", message=validation))
         elif new_password != password_confirm:
-            status_ph.error("❌ Passwords do not match")
+            status_ph.error(t("signin.forgot.password_mismatch"))
         else:
-            # Reset the password
             if forgot_password.reset_password_with_otp(
                 st.session_state.get("forgot_pwd_user_uid", ""),
                 st.session_state.get("forgot_pwd_otp"),
                 new_password,
             ):
-                status_ph.success("✅ Password reset successful!")
+                status_ph.success(t("signin.forgot.reset_success"))
 
                 time.sleep(2)
                 reset_forgot_password()
                 st.rerun()
             else:
-                status_ph.error("❌ Failed to reset password")
+                status_ph.error(t("signin.forgot.reset_failed"))
 
     " "
-    if st.button("🔙 Back", use_container_width=True):
+    if st.button(t("signin.forgot.back_btn"), use_container_width=True):
         reset_forgot_password()
         st.rerun()
 
@@ -567,7 +561,6 @@ def forgot_pwd_reset_pwd():
 # ---------------------------------------------------------
 # PAGE ROUTER
 # ---------------------------------------------------------
-
 
 step = st.session_state["login_step"]
 
