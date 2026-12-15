@@ -236,6 +236,91 @@ def extract_questions_from_page(page_text: str) -> list[str]:
 if user and user.get("uid"):
     chat_service = ChatService(st.session_state.get("root_ref"), user["uid"])
 
+class GuestChatLogger:
+    """Logs guest conversations under the `guest_chats` node in Firebase Realtime DB."""
+
+    def __init__(self, root_ref):
+        self.root_ref = root_ref
+
+    @property
+    def _guest_chats_ref(self):
+        if self.root_ref is None:
+            return None
+        return self.root_ref.child("guest_chats")
+
+    def create_chat(self, filters: Optional[dict] = None, language: Optional[str] = None) -> Optional[str]:
+        ref = self._guest_chats_ref
+        if ref is None:
+            return None
+        try:
+            now = datetime.now().isoformat()
+            new_ref = ref.push(
+                {
+                    "title": "Guest Chat",
+                    "created_at": now,
+                    "updated_at": now,
+                    "language": language,
+                    "filters": filters or {},
+                }
+            )
+            return new_ref.key
+        except Exception as e:
+            print(f"[GuestChatLogger] Failed to create guest chat: {e}")
+            return None
+
+    def save_message(
+        self,
+        chat_id: str,
+        user_prompt: str,
+        user_timestamp: str,
+        ai_response: str,
+        user_files: Optional[list] = None,
+        thoughts: Optional[str] = None,
+        error: Optional[dict] = None,
+        filters: Optional[dict] = None,
+        title: Optional[str] = None,
+    ) -> None:
+        ref = self._guest_chats_ref
+        if ref is None or not chat_id:
+            return
+        try:
+            chat_ref = ref.child(chat_id)
+            messages_ref = chat_ref.child("messages")
+            now = datetime.now().isoformat()
+
+            user_msg = {
+                "role": "user",
+                "content": user_prompt,
+                "timestamp": user_timestamp,
+            }
+            if user_files:
+                user_msg["files"] = user_files
+            messages_ref.push(user_msg)
+
+            ai_msg = {
+                "role": "assistant",
+                "content": ai_response,
+                "timestamp": now,
+            }
+            if thoughts:
+                ai_msg["thoughts"] = thoughts
+            if error:
+                ai_msg["error"] = error
+            messages_ref.push(ai_msg)
+
+            meta_updates = {"updated_at": now}
+            if filters is not None:
+                meta_updates["filters"] = filters
+            if title:
+                meta_updates["title"] = title
+            chat_ref.update(meta_updates)
+        except Exception as e:
+            print(f"[GuestChatLogger] Failed to save guest message: {e}")
+
+
+guest_chat_logger = GuestChatLogger(st.session_state.get("root_ref"))
+
+
 if "sidebar_update_key" not in st.session_state:
     st.session_state["sidebar_update_key"] = 0
 if "messages_data" not in st.session_state:
@@ -820,6 +905,16 @@ def render_filter_popover(scope_label):
         menu_choice = st.session_state.get("menu_choice", "all_grades")
 
         with st.container(border=False, horizontal=True, wrap=False, gap="xsmall"):
+            if (
+                "filter_grade_select" in st.session_state
+                and st.session_state["filter_grade_select"] not in GRADE_CODES
+            ):
+                mapped_grade = GRADES.get(st.session_state["filter_grade_select"])
+                if mapped_grade in GRADE_CODES:
+                    st.session_state["filter_grade_select"] = mapped_grade
+                else:
+                    del st.session_state["filter_grade_select"]
+
             default_grade_index = 0
             if (
                 "filter_grade_select" in st.session_state
@@ -845,6 +940,16 @@ def render_filter_popover(scope_label):
                 subject_options = get_subject_codes_for_grade(selected_grade_code)
             else:
                 subject_options = SUBJECT_CODES
+
+            if (
+                "filter_subject_select" in st.session_state
+                and st.session_state["filter_subject_select"] not in subject_options
+            ):
+                mapped_subj = SUBJECTS.get(st.session_state["filter_subject_select"])
+                if mapped_subj in subject_options:
+                    st.session_state["filter_subject_select"] = mapped_subj
+                else:
+                    del st.session_state["filter_subject_select"]
 
             default_subject_index = 0
             if (
@@ -1324,6 +1429,18 @@ if user_input:
         clear_cached_chats()
         st.session_state["current_chat_id"] = chat_service.create_chat()
         st.session_state["chat_needs_title"] = True
+    elif not user and not st.session_state.get("current_chat_id"):
+        initial_filters = {
+            "grade": st.session_state.get("filter_grade"),
+            "subject": st.session_state.get("filter_subject_code"),
+            "category": st.session_state.get("filter_category_code"),
+            "unit": st.session_state.get("filter_unit"),
+            "lesson": st.session_state.get("filter_lesson"),
+        }
+        st.session_state["current_chat_id"] = guest_chat_logger.create_chat(
+            filters=initial_filters,
+            language=st.session_state.get("app_lang"),
+        )
 
     messages_data: list = st.session_state.get("messages_data", [])
 
@@ -1585,6 +1702,17 @@ if user_input:
                     user_files=files_metadata if files_metadata else None,
                     thoughts="".join(accumulated_thoughts),
                 )
+            elif not user and st.session_state.get("current_chat_id"):
+                guest_chat_logger.save_message(
+                    chat_id=st.session_state["current_chat_id"],
+                    user_prompt=user_query,
+                    user_timestamp=user_timestamp,
+                    ai_response=sanitized_response,
+                    user_files=files_metadata if files_metadata else None,
+                    thoughts="".join(accumulated_thoughts),
+                    filters=active_filters,
+                    title=(user_query or "").strip()[:60] or "Guest Chat",
+                )
 
         with open("response.txt", "w", encoding="utf-8") as f:
             f.write(sanitized_response)
@@ -1635,6 +1763,20 @@ if user_input:
                         st.session_state["sidebar_update_key"] += 1
                         with chat_history_placeholder.container():
                             render_sidebar_chats()
+                except Exception:
+                    print(traceback.format_exc())
+            elif not user and st.session_state.get("current_chat_id"):
+                try:
+                    guest_chat_logger.save_message(
+                        chat_id=st.session_state["current_chat_id"],
+                        user_prompt=user_query,
+                        user_timestamp=user_timestamp,
+                        ai_response=partial_response,
+                        user_files=user_msg_dict.get("files"),
+                        thoughts=thoughts,
+                        error=error,
+                        title=(user_query or "").strip()[:60] or "Guest Chat",
+                    )
                 except Exception:
                     print(traceback.format_exc())
 

@@ -357,8 +357,8 @@ def render_subject_grid(grade_code: str, grade_label: str, key_prefix: str):
             if st.button(subject_label, use_container_width=True, key=btn_key):
                 st.session_state["menu_choice"] = subj_code
                 st.session_state["filter_grade"] = grade_code
-                st.session_state["filter_grade_select"] = grade_label
-                st.session_state["filter_subject_select"] = subject_label
+                st.session_state["filter_grade_select"] = grade_code
+                st.session_state["filter_subject_select"] = subj_code
                 start_new_chat()
                 st.switch_page("pages/features/chat.py")
 
@@ -374,8 +374,8 @@ def render_subject_grid(grade_code: str, grade_label: str, key_prefix: str):
                 ):
                     st.session_state["menu_choice"] = next_subj_code
                     st.session_state["filter_grade"] = grade_code
-                    st.session_state["filter_grade_select"] = grade_label
-                    st.session_state["filter_subject_select"] = next_subject_label
+                    st.session_state["filter_grade_select"] = grade_code
+                    st.session_state["filter_subject_select"] = next_subj_code
                     start_new_chat()
                     st.switch_page("pages/features/chat.py")
 
