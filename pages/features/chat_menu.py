@@ -2,6 +2,7 @@ import streamlit as st
 from services.rag.chat_service import ChatService
 from services.rag.chat_state import open_chat, start_new_chat
 from config import *
+from services.cache_funcs import *
 from services.i18n import t
 import time
 
@@ -18,46 +19,8 @@ user: dict = st.session_state.get("user", {})
 # Loading the RAG system
 st.sidebar.title(t("chat_menu.rag.sidebar_title"))
 with st.spinner(t("chat_menu.rag.loading_system"), show_time=True):
-    with st.spinner(t("chat_menu.rag.importing_services")):
-        from qdrant_client.models import PayloadSchemaType
-        from services.rag.embedding_service import EmbeddingService
-        from services.rag.qdrant_service import QdrantService
-        from services.rag.rag_service import RagService
-
     # Initialize Services
-    start = time.time()
-
-    @st.cache_resource
-    def init_qdrant_service(vector_size: int):
-        qdrant_service = QdrantService(
-            url=st.secrets["qdrant"]["URL"],
-            api_key=st.secrets["qdrant"]["API_KEY"],
-            vector_size=vector_size,
-        )
-        return qdrant_service
-
-    qdrant_service = init_qdrant_service(EMBEDDING_VECTOR_SIZE)
-    print(f"QDRANT: {time.time() - start}")
-
-    start = time.time()
-
-    @st.cache_resource
-    def init_rag_services():
-        start2 = time.time()
-        embedding_service = EmbeddingService()
-        print(f"EMBEDDING: {time.time() - start2}")
-
-        rag_service = RagService(
-            qdrant_service=qdrant_service,
-            embedding_service=embedding_service,
-            gemini_client=st.session_state["client"],
-            root_ref=st.session_state.get("root_ref"),
-        )
-        return rag_service
-
-    rag_service = init_rag_services()
-
-    print(f"RAG: {time.time() - start}")
+    rag_service = get_rag_service(with_embeddings=True)
 
 
 if user and user.get("uid"):

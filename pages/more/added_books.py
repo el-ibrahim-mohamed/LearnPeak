@@ -3,6 +3,7 @@ from datetime import datetime
 import pandas as pd
 from config import *
 from services.i18n import t
+from services.cache_funcs import get_qdrant_service
 from services.rag.qdrant_service import QdrantService
 
 st.set_page_config(
@@ -10,16 +11,6 @@ st.set_page_config(
     page_icon="📚",
     layout="centered",
 )
-
-
-# Initialize Qdrant service using cached resource
-@st.cache_resource
-def get_qdrant_service():
-    return QdrantService(
-        url=st.secrets["qdrant"]["URL"],
-        api_key=st.secrets["qdrant"]["API_KEY"],
-        vector_size=EMBEDDING_VECTOR_SIZE,
-    )
 
 
 # Cache book list retrieval from Qdrant vector DB

@@ -5,14 +5,15 @@ import firebase_admin
 from firebase_admin import credentials, db
 from datetime import datetime
 from urllib.parse import urlparse
-import uuid, time, re
+import uuid, re, time
 from services.account.auth import Login
 from config import PAGES_MAPPING
 from services.i18n import t, init_language, apply_direction
 
 # --- Configuration ---
 st.set_page_config(
-    page_title=t("app.page_title"),
+    # page_title=t("app.page_title"),
+    page_title="LearnPeak | AI Tools Built for Your Curriculum",
     page_icon="static/mountain_logo.png",
 )
 
@@ -162,30 +163,31 @@ def get_user_device_type():
 
 def load_app():
     # --- Setting up Firebase RTDB ---
-    @st.cache_resource(show_spinner=False)
-    def get_db_root():
-        service_account_key_dict = dict(st.secrets["firebase_service_account"])
-
-        if not firebase_admin._apps:
-            cred = credentials.Certificate(service_account_key_dict)
-
-            firebase_admin.initialize_app(
-                credential=cred,
-                options={
-                    "databaseURL": "https://learn-peak-88a91-default-rtdb.europe-west1.firebasedatabase.app",
-                    "databaseAuthVariableOverride": {
-                        "uid": st.secrets["firebase"]["UID"]
-                    },
-                },
-            )
-
-        return db.reference("/")
-
-    root_ref = get_db_root()
-
+    start = time.time()
     if "root_ref" not in st.session_state:
-        st.session_state["root_ref"] = root_ref
+        @st.cache_resource(show_spinner=False)
+        def get_db_root():
+            service_account_key_dict = dict(st.secrets["firebase_service_account"])
 
+            if not firebase_admin._apps:
+                cred = credentials.Certificate(service_account_key_dict)
+
+                firebase_admin.initialize_app(
+                    credential=cred,
+                    options={
+                        "databaseURL": "https://learn-peak-88a91-default-rtdb.europe-west1.firebasedatabase.app",
+                        "databaseAuthVariableOverride": {
+                            "uid": st.secrets["firebase"]["UID"]
+                        },
+                    },
+                )
+
+            return db.reference("/")
+
+        st.session_state["root_ref"] = get_db_root()
+        print(f"RTDB: {time.time() - start}")
+
+    root_ref = st.session_state["root_ref"]
     # --- Checking for auth cookies ---
     if "cookies" not in st.session_state:
         cookies = EncryptedCookieManager(
@@ -224,6 +226,8 @@ def load_app():
         st.session_state["welcome_completed"] = (
             cookies.get(WELCOME_COOKIE_NAME) == "True"
         )
+        # DEBUG: Cancel welcome page temprarily
+        st.session_state["welcome_completed"] = True
 
     welcome_completed = st.session_state["welcome_completed"]
 
@@ -388,12 +392,13 @@ def load_app():
 
     # --- Sharing session states ---
     if "client" not in st.session_state:
-
+        start = time.time()
         @st.cache_resource(show_spinner=False)
         def get_gemini_client():
             return genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
-
+        
         st.session_state["client"] = get_gemini_client()
+        print(f"GEMINI: {time.time() - start}")
 
     return pg
 

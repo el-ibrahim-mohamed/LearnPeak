@@ -7,6 +7,7 @@ from services.rag.embedding_service import EmbeddingService
 from services.rag.qdrant_service import QdrantService
 from services.rag.rag_service import RagService
 from services.i18n import t
+from services.cache_funcs import get_rag_service
 
 # Set page config
 st.set_page_config(
@@ -21,28 +22,8 @@ root_ref: Reference = st.session_state["root_ref"]
 user = st.session_state.get("user", {})
 users_ref = root_ref.child("users")
 
-
-@st.cache_resource
-def init_rag_service():
-    embedding_service = EmbeddingService()
-
-    qdrant_service = QdrantService(
-        url=st.secrets["qdrant"]["URL"],
-        api_key=st.secrets["qdrant"]["API_KEY"],
-        vector_size=embedding_service.vector_size,
-        collection_name="learnpeak_knowledge",
-    )
-
-    qdrant_service.ensure_collection_exists()
-
-    return RagService(
-        qdrant_service=qdrant_service,
-        embedding_service=embedding_service,
-        gemini_client=st.session_state["client"],
-    )
-
-
-rag_service = init_rag_service()
+# Initializing Services
+rag_service = get_rag_service(with_embeddings=False)
 
 
 @st.cache_resource

@@ -43,7 +43,7 @@ LOCALES_DIR = Path(__file__).resolve().parent.parent / "locales"
 # ==========================================
 
 
-@st.cache_resource(show_spinner=False)
+@st.cache_data(show_spinner=False)
 def _load_catalogs() -> dict:
     """Load every locales/<lang>.json once per server process."""
     catalogs = {}

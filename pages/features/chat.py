@@ -12,6 +12,7 @@ from services.rag.helpers import (
 )
 from typing import Optional
 from config import *
+from services.cache_funcs import *
 from services.i18n import t
 
 # Set page config
@@ -27,42 +28,15 @@ user: dict = st.session_state.get("user", {})
 # Loading the RAG system
 st.sidebar.title(t("chat.rag.sidebar_title"))
 with st.spinner(t("chat.rag.loading_system"), show_time=True):
-    with st.spinner(t("chat.rag.importing_services")):
-        from qdrant_client.models import (
-            PayloadSchemaType,
-            Filter,
-            FieldCondition,
-            MatchAny,
-            MatchValue,
-        )
-        from services.rag.embedding_service import EmbeddingService
-        from services.rag.qdrant_service import QdrantService
-        from services.rag.rag_service import RagService
-
+    # with st.spinner(t("chat.rag.importing_services")):
+    from qdrant_client.models import (
+        Filter,
+        FieldCondition,
+        MatchAny,
+    )
+    
     # Initialize Services
-    @st.cache_resource
-    def init_qdrant_service(vector_size: int):
-        qdrant_service = QdrantService(
-            url=st.secrets["qdrant"]["URL"],
-            api_key=st.secrets["qdrant"]["API_KEY"],
-            vector_size=vector_size,
-        )
-        return qdrant_service
-
-    qdrant_service = init_qdrant_service(EMBEDDING_VECTOR_SIZE)
-
-    @st.cache_resource
-    def init_rag_services():
-        embedding_service = EmbeddingService()
-        rag_service = RagService(
-            qdrant_service=qdrant_service,
-            embedding_service=embedding_service,
-            gemini_client=st.session_state["client"],
-            root_ref=st.session_state.get("root_ref"),
-        )
-        return rag_service
-
-    rag_service = init_rag_services()
+    rag_service = get_rag_service(with_embeddings=True)
 
 
 def extract_questions_from_page(page_text: str) -> list[str]:
