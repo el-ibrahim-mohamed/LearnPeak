@@ -437,6 +437,18 @@
       "tips_body": ":green-badge[:material/grading: Grading Answers]  \nWhen uploading your answers to be graded, mention a page number or choose filters for **best results**.",
       "got_it": "Got it!"
     },
+    "install_dialog": {
+      "open_btn": "Install LearnPeak on your phone",
+      "title": "Install LearnPeak",
+      "subtitle": "Add LearnPeak to your home screen for one-tap access, just like a mobile app.",
+      "tab_android": "Android (Chrome)",
+      "tab_ios": "iPhone (Safari)",
+      "android_steps": "1. Open **Google Chrome**.\n2. Go to **`learnpeak.streamlit.app`**.\n3. Tap the three dots (:material/more_vert:) in the **top-right corner**.\n4. Tap **\"Install and create shortcut\"**.\n5. Tap **\"Install\"** (the first option), then confirm when prompted.\n   - *Only see \"Create shortcut\"? Tap it, rename it to **LearnPeak**, and tap **Add**.*",
+      "android_note": "An icon named **Streamlit** *(LearnPeak's hosting platform)* will appear on your home screen or in your app list — tap it anytime for instant access.",
+      "ios_steps": "1. Open **Safari** and go to **`learnpeak.streamlit.app`**.\n2. Tap the **Share** button (:material/ios_share:).\n3. Scroll down and tap **\"Add to Home Screen\"**.\n4. Rename it to **LearnPeak** *(and turn on **Open as Web App** if shown)*.\n5. Tap **\"Add\"** in the top-right corner.",
+      "ios_note": "A **LearnPeak** icon will appear on your home screen — tap it anytime for instant access.",
+      "got_it": "Got it"
+    },
     "title": "📚 Choose your subject",
     "banner_title": "Powered by Google Gemini's Latest AI Models",
     "banner_subtitle": "Instantly query your exact school textbooks and curriculum with high precision.",

@@ -2,7 +2,8 @@ import streamlit as st
 from services.i18n import t
 
 st.set_page_config(
-    page_title=t("app.page_title"),
+    # page_title=t("app.page_title"),
+    page_title="LearnPeak | AI Tools Built for Your Curriculum",
     page_icon="static/mountain_logo.png",
     layout="centered",
     initial_sidebar_state="auto",

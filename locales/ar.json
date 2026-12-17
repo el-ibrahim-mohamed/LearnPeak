@@ -437,6 +437,18 @@
       "tips_body": ":green-badge[:material/grading: تصحيح الإجابات]  \nعند رفع إجاباتك لتصحيحها، اذكر رقم الصفحة أو اختر الفلاتر للحصول على **أفضل النتائج**.",
       "got_it": "فهمت!"
     },
+    "install_dialog": {
+      "open_btn": "ثبّت LearnPeak على هاتفك",
+      "title": "تثبيت LearnPeak",
+      "subtitle": "أضف LearnPeak إلى شاشتك الرئيسية للوصول السريع بضغطة واحدة تمامًا مثل تطبيقات الهاتف.",
+      "tab_android": "أندرويد (Chrome)",
+      "tab_ios": "آيفون (Safari)",
+      "android_steps": "1. افتح متصفح **Google Chrome**.\n2. ادخل إلى الرابط: **`learnpeak.streamlit.app`**.\n3. اضغط على الثلاث نقاط (`:material/more_vert:`) في **أعلى الشاشة**.\n4. اختر **\"التثبيت وإنشاء اختصار\" (Install and create shortcut)**.\n5. اختر أول خيار **\"تثبيت\" (Install)** ثم أكّد عند ظهور الرسالة.\n   - *إذا ظهر لك \"إنشاء اختصار\" (Create shortcut) فقط، اضغط عليه، وسمّه **LearnPeak**، ثم اضغط **إضافة**.*",
+      "android_note": "ستظهر أيقونة باسم **Streamlit** *(منصة استضافة LearnPeak)* على شاشتك الرئيسية أو في قائمة التطبيقات — اضغط عليها في أي وقت لفتح LearnPeak مباشرة.",
+      "ios_steps": "1. افتح متصفح **Safari** وادخل إلى **`learnpeak.streamlit.app`**.\n2. اضغط على زر **المشاركة (Share)** (`:material/ios_share:`).\n3. مرّر للأسفل واختر **\"إضافة إلى الشاشة الرئيسية\" (Add to Home Screen)**.\n4. غيّر الاسم إلى **LearnPeak** *(وفعّل **Open as Web App** إذا ظهر لك)*.\n5. اضغط **\"إضافة\" (Add)** في أعلى الشاشة.",
+      "ios_note": "ستظهر أيقونة **LearnPeak** على شاشتك الرئيسية — اضغط عليها في أي وقت للوصول السريع.",
+      "got_it": "فهمت"
+    },
     "title": "📚 اختر مادتك الدراسية",
     "banner_title": "مدعوم بأحدث نماذج Google Gemini للذكاء الاصطناعي",
     "banner_subtitle": "استعلم فورًا عن كتبك المدرسية ومنهجك الدراسي بدقة عالية.",

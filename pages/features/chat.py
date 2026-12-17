@@ -34,7 +34,7 @@ with st.spinner(t("chat.rag.loading_system"), show_time=True):
         FieldCondition,
         MatchAny,
     )
-    
+
     # Initialize Services
     rag_service = get_rag_service(with_embeddings=True)
 

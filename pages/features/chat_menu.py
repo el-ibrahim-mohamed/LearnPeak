@@ -182,6 +182,39 @@ def chat_system_info():
         st.rerun()
 
 
+@st.dialog(t("chat_menu.install_dialog.title"), icon=":material/install_mobile:")
+def install_app_dialog():
+    st.caption(t("chat_menu.install_dialog.subtitle"))
+
+    tab_android, tab_ios = st.tabs(
+        [
+            t("chat_menu.install_dialog.tab_android"),
+            t("chat_menu.install_dialog.tab_ios"),
+        ]
+    )
+
+    with tab_android:
+        st.markdown(t("chat_menu.install_dialog.android_steps"))
+        st.info(
+            t("chat_menu.install_dialog.android_note"),
+            icon=":material/info:",
+        )
+
+    with tab_ios:
+        st.markdown(t("chat_menu.install_dialog.ios_steps"))
+        st.info(
+            t("chat_menu.install_dialog.ios_note"),
+            icon=":material/info:",
+        )
+
+    if st.button(
+        t("chat_menu.install_dialog.got_it"),
+        type="primary",
+        use_container_width=True,
+        key="install_app_got_it_btn",
+    ):
+        st.rerun()
+
 with st.sidebar:
     # Hiding the shortcut text beside the button label
     st.markdown(
@@ -270,6 +303,14 @@ st.markdown(
     </div>
     """,
     unsafe_allow_html=True,
+)
+
+st.button(
+    t("chat_menu.install_dialog.open_btn"),
+    icon=":material/install_mobile:",
+    on_click=install_app_dialog,
+    use_container_width=True,
+    key="install_app_open_btn",
 )
 
 "---"

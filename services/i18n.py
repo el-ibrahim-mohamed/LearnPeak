@@ -189,7 +189,6 @@ def apply_direction() -> None:
         <style>
         /* Keep the outer app shell and sidebar geometry in LTR so Streamlit's
            sidebar open/close animation and margins don't break */
-        [data-testid="stApp"],
         [data-testid="stSidebar"] {
             direction: ltr;
         }
