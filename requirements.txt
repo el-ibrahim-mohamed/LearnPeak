@@ -12,3 +12,4 @@ Pillow
 PyMuPDF
 user-agents
 mistralai
+deep_translator

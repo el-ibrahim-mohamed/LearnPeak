@@ -210,6 +210,7 @@ def extract_questions_from_page(page_text: str) -> list[str]:
 if user and user.get("uid"):
     chat_service = ChatService(st.session_state.get("root_ref"), user["uid"])
 
+
 class GuestChatLogger:
     """Logs guest conversations under the `guest_chats` node in Firebase Realtime DB."""
 
@@ -222,7 +223,9 @@ class GuestChatLogger:
             return None
         return self.root_ref.child("guest_chats")
 
-    def create_chat(self, filters: Optional[dict] = None, language: Optional[str] = None) -> Optional[str]:
+    def create_chat(
+        self, filters: Optional[dict] = None, language: Optional[str] = None
+    ) -> Optional[str]:
         ref = self._guest_chats_ref
         if ref is None:
             return None
@@ -478,7 +481,9 @@ def chat_system_info():
     st.subheader(t("chat.info_dialog.tips_title"))
     st.markdown(t("chat.info_dialog.tips_body"))
 
-    if st.button(t("chat.info_dialog.got_it_btn"), type="primary", use_container_width=True):
+    if st.button(
+        t("chat.info_dialog.got_it_btn"), type="primary", use_container_width=True
+    ):
         st.rerun()
 
 
@@ -582,8 +587,16 @@ def book_contents():
     grade_code = st.session_state.get("filter_grade")
     subj_code = st.session_state.get("filter_subject_code")
 
-    raw_grade_label = t(f"grades.{grade_code}") if grade_code in GRADE_CODES else (grade_code or t("chat.book_contents.default_grade"))
-    raw_subj_label = t(f"subjects.{subj_code}") if subj_code in SUBJECT_CODES else (subj_code or t("chat.book_contents.default_subject"))
+    raw_grade_label = (
+        t(f"grades.{grade_code}")
+        if grade_code in GRADE_CODES
+        else (grade_code or t("chat.book_contents.default_grade"))
+    )
+    raw_subj_label = (
+        t(f"subjects.{subj_code}")
+        if subj_code in SUBJECT_CODES
+        else (subj_code or t("chat.book_contents.default_subject"))
+    )
     clean_grade_label = _strip_leading_emoji(raw_grade_label)
     clean_subj_label = _strip_leading_emoji(raw_subj_label)
 
@@ -613,7 +626,9 @@ def book_contents():
 
     if not isinstance(units, list) or not units:
         st.info(t("chat.book_contents.no_structure"))
-        if st.button(t("chat.book_contents.close_btn"), type="primary", use_container_width=True):
+        if st.button(
+            t("chat.book_contents.close_btn"), type="primary", use_container_width=True
+        ):
             st.rerun()
         return
 
@@ -624,7 +639,9 @@ def book_contents():
 
     for idx, unit in enumerate(sorted_units):
         u_num = int(unit["unit_num"])
-        u_title = str(unit.get("title") or t("chat.book_contents.unit_fallback", num=u_num)).strip()
+        u_title = str(
+            unit.get("title") or t("chat.book_contents.unit_fallback", num=u_num)
+        ).strip()
         lessons = unit.get("lessons") if isinstance(unit.get("lessons"), list) else []
 
         with st.expander(
@@ -645,37 +662,26 @@ def book_contents():
                 for lesson in sorted_lessons:
                     l_num = int(lesson["lesson_num"])
                     l_title = str(
-                        lesson.get("title") or t("chat.book_contents.lesson_fallback", num=l_num)
+                        lesson.get("title")
+                        or t("chat.book_contents.lesson_fallback", num=l_num)
                     ).strip()
                     st.markdown(
                         f":green-badge[{t('chat.book_contents.lesson_badge', num=l_num)}] {l_title}"
                     )
 
     st.caption(t("chat.book_contents.tip"))
-    if st.button(t("chat.info_dialog.got_it_btn"), type="primary", use_container_width=True):
+    if st.button(
+        t("chat.info_dialog.got_it_btn"), type="primary", use_container_width=True
+    ):
         st.rerun()
 
 
 with st.sidebar:
-    st.markdown(
-        """
-        <style>
-        div[data-testid="stElementContainer"]:has(.st-key-new_chat_btn_style),
-        div[data-testid="stElementContainer"]:has(style[data-lp-hide-kbd="new_chat_btn"]) {
-            display: none;
-        }
-
-        .st-key-new_chat_btn button kbd {
-            display: none;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
     with st.container(border=False, horizontal=True, wrap=False, gap="xsmall"):
         if st.button(
-            t("chat.sidebar.menu_btn"), icon=":material/format_list_bulleted:", use_container_width=True
+            t("chat.sidebar.menu_btn"),
+            icon=":material/format_list_bulleted:",
+            use_container_width=True,
         ):
             st.switch_page("pages/features/chat_menu.py")
 
@@ -728,7 +734,7 @@ def right_align_user_avatar():
 right_align_user_avatar()
 
 
-def add_rtl_styles():
+def add_direction_styles():
     st.html("""
         <style>
             [class*="st-key-lp_rtl_"] [data-testid="stMarkdownContainer"] {
@@ -754,6 +760,31 @@ def add_rtl_styles():
                 direction: ltr;
                 unicode-bidi: isolate;
             }
+
+            [class*="st-key-lp_ltr_"] [data-testid="stMarkdownContainer"] {
+                direction: ltr;
+                text-align: left;
+            }
+            [class*="st-key-lp_ltr_"] :is(p, li, h1, h2, h3, h4, h5, h6, th, td) {
+                text-align: start;
+            }
+            [class*="st-key-lp_ltr_"] li {
+                margin-right: 0;
+                margin-left: 1.2em;
+                padding-right: 0;
+                padding-left: 0.6em;
+            }
+            [class*="st-key-lp_ltr_"] blockquote {
+                border-right: none;
+                border-left: 3px solid rgba(128, 128, 128, 0.4);
+                padding-right: 0;
+                padding-left: 1em;
+            }
+            [class*="st-key-lp_ltr_"] :is(pre, code, .katex) {
+                direction: ltr;
+                unicode-bidi: isolate;
+            }
+
             [data-testid="stChatInput"] textarea {
                 unicode-bidi: plaintext;
                 text-align: start;
@@ -762,14 +793,16 @@ def add_rtl_styles():
         """)
 
 
-add_rtl_styles()
-
+add_direction_styles()
 _direction_keys = count()
 
 
-def direction_container(text: str):
-    """A container that lays out its content in the text's direction."""
-    return st.container(key=f"lp_{get_text_direction(text)}_{next(_direction_keys)}")
+def direction_container(text: str = "", *, direction: Optional[str] = None):
+    """A container that lays out its content in the text's (or explicit) direction."""
+    resolved_dir = (
+        direction if direction in ("ltr", "rtl") else get_text_direction(text)
+    )
+    return st.container(key=f"lp_{resolved_dir}_{next(_direction_keys)}")
 
 
 def render_file_attachments(files_list: list[dict]):
@@ -800,8 +833,10 @@ def render_user_prompt(msg: str):
 
 
 def render_ai_response(response: str):
-    with direction_container(response):
-        st.markdown(rf"{response}", anchors=False)
+    direction = get_text_direction(response)
+    text_alignment = "right" if direction == "rtl" else "left"
+    with direction_container(response, direction=direction):
+        st.markdown(rf"{response}", text_alignment=text_alignment, anchors=False)
 
 
 def render_messages(messages_data: list):
@@ -986,7 +1021,9 @@ def render_filter_popover(scope_label):
             selected_unit = st.selectbox(
                 t("chat.filters.unit_label"),
                 options=unit_choices,
-                format_func=lambda u: t("chat.filters.all_option") if u == "all" else str(u),
+                format_func=lambda u: (
+                    t("chat.filters.all_option") if u == "all" else str(u)
+                ),
                 key="filter_unit_raw",
             )
             st.session_state["filter_unit"] = (
@@ -1003,7 +1040,9 @@ def render_filter_popover(scope_label):
             selected_lesson = st.selectbox(
                 t("chat.filters.lesson_label"),
                 options=lesson_choices,
-                format_func=lambda l: t("chat.filters.all_option") if l == "all" else str(l),
+                format_func=lambda l: (
+                    t("chat.filters.all_option") if l == "all" else str(l)
+                ),
                 key="filter_lesson_raw",
             )
             st.session_state["filter_lesson"] = (
@@ -1594,7 +1633,9 @@ if user_input:
             sanitized_response = rag_service.sanitize_latex(full_response)
             sanitized_response = sanitized_response.replace("\n", "  \n")
 
-            status_box.update(label=t("chat.status.done"), state="complete", expanded=None)
+            status_box.update(
+                label=t("chat.status.done"), state="complete", expanded=None
+            )
             render_ai_response(sanitized_response)
 
             assistant_msg_dict = {
@@ -1626,6 +1667,19 @@ if user_input:
 
         else:
             stream_container = st.empty()
+            stream_inner_ph = stream_container.empty()
+            stream_state = {
+                "dir": get_text_direction(user_query),
+                "ph": None,
+            }
+
+            def _mount_stream_box(dir_code: str):
+                box = stream_inner_ph.container()
+                with box:
+                    with direction_container(direction=dir_code):
+                        stream_state["ph"] = st.empty()
+
+            _mount_stream_box(stream_state["dir"])
 
             def stream_and_collect():
                 for chunk in rag_service.generate_response_stream(
@@ -1641,17 +1695,33 @@ if user_input:
                     on_thought=on_thought,
                 ):
                     accumulated_chunks.append(chunk)
+                    joined = "".join(accumulated_chunks)
+
+                    if len(re.sub(r"[^A-Za-z\u0600-\u06FF]", "", joined)) >= 4:
+                        detected_dir = get_text_direction(joined)
+                        if detected_dir != stream_state["dir"]:
+                            stream_state["dir"] = detected_dir
+                            _mount_stream_box(detected_dir)
+
+                    ph = stream_state["ph"]
+                    if ph is not None:
+                        ph.markdown(
+                            rf"{joined}",
+                            text_alignment="right" if stream_state["dir"] == "rtl" else "left",
+                            anchors=False,
+                        )
                     yield chunk
 
             with stream_container:
-                with direction_container(user_query):
-                    st.write_stream(stream_and_collect())
+                list(stream_and_collect())
 
             raw_accumulated = rf"{''.join(accumulated_chunks)}"
             if not raw_accumulated.strip():
                 raise RuntimeError(t("chat.errors.empty_response"))
 
-            status_box.update(label=t("chat.status.done"), state="complete", expanded=None)
+            status_box.update(
+                label=t("chat.status.done"), state="complete", expanded=None
+            )
 
             sanitized_response = rag_service.sanitize_latex(raw_accumulated)
             sanitized_response = sanitized_response.replace("\n", "  \n")

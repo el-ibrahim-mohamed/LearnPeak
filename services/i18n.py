@@ -195,6 +195,7 @@ def apply_direction() -> None:
 
         /* Apply RTL to main content and text inside the sidebar */
         [data-testid="stMainBlockContainer"],
+        [data-testid="stDialog"],
         [data-testid="stSidebarContent"] {
             direction: rtl;
         }

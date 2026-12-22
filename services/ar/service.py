@@ -1,21 +1,31 @@
-import requests
+import base64
 import mimetypes
+import random
+import re
+import string
+import time
+import uuid
+import html
+from collections import OrderedDict
+
+import requests
 from firebase_admin.db import Reference
 from google.genai import Client, types
-import string
-import random
-import base64
-import uuid
-import time
-from .errors import *
+
 from config import *
+from .errors import *
 
 # Language names used inside the Gemini prompt (keys match services/i18n.py)
 PROMPT_LANGUAGES = {"ar": "Modern Standard Arabic", "en": "English"}
+_ARABIC_CHAR_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
+_LATIN_CHAR_RE = re.compile(r"[A-Za-z]")
 
 
 class ARService:
     """AR generation and explanation."""
+
+    _MAX_CACHE_SIZE = 200
+    _translation_cache: OrderedDict[str, str] = OrderedDict()
 
     def __init__(
         self,
@@ -32,10 +42,74 @@ class ARService:
         self.repo = repo
         self.gemini_client = gemini_client
 
-    def search_models(self, topic_name: str, quantity: int = 20) -> list:
+    @staticmethod
+    def _is_mostly_english(text: str) -> bool:
+        letters = [ch for ch in text if ch.isalpha()]
+        if not letters:
+            return True
+        ascii_letters = sum(1 for ch in letters if ch.isascii())
+        return (ascii_letters / len(letters)) >= 0.8
+
+    @staticmethod
+    def detect_text_direction(text: str, fallback_lang: str = "en") -> str:
+        """Return 'rtl' for Arabic-dominant text, otherwise 'ltr'."""
+        cleaned = (text or "").strip()
+        if not cleaned:
+            return "rtl" if fallback_lang.startswith("ar") else "ltr"
+
+        rtl_count = len(_ARABIC_CHAR_RE.findall(cleaned))
+        ltr_count = len(_LATIN_CHAR_RE.findall(cleaned))
+        if rtl_count == 0 and ltr_count == 0:
+            return "rtl" if fallback_lang.startswith("ar") else "ltr"
+        return "rtl" if rtl_count >= ltr_count else "ltr"
+
+    def translate_to_english(self, text: str, contact_email: str = "") -> str:
+        """Translate non-English search queries to English for Sketchfab via MyMemory."""
+        cleaned = (text or "").strip()
+        if not cleaned or self._is_mostly_english(cleaned):
+            return cleaned
+
+        query = cleaned.encode("utf-8")[:500].decode("utf-8", errors="ignore").strip()
+        cache_key = query.lower()
+
+        if cache_key in self._translation_cache:
+            self._translation_cache.move_to_end(cache_key)
+            return self._translation_cache[cache_key]
+
+        params = {"q": query, "langpair": "ar|en"}
+        if contact_email:
+            params["de"] = contact_email
+
+        try:
+            resp = requests.get(
+                "https://api.mymemory.translated.net/get",
+                params=params,
+                timeout=5,
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+
+            if payload.get("responseStatus") == 200:
+                translated = (
+                    (payload.get("responseData") or {}).get("translatedText") or ""
+                ).strip()
+                if translated and "MYMEMORY WARNING" not in translated.upper():
+                    self._translation_cache[cache_key] = translated
+                    if len(self._translation_cache) > self._MAX_CACHE_SIZE:
+                        self._translation_cache.popitem(last=False)
+                    return translated
+        except Exception:
+            pass
+
+        return cleaned
+
+    def search_models(
+        self, topic_name: str, quantity: int = 20, contact_email: str = ""
+    ) -> list:
         sketchfab_search_endpoint = "https://api.sketchfab.com/v3/search"
+        query = self.translate_to_english(topic_name, contact_email=contact_email)
         params = {
-            "q": topic_name,
+            "q": query,
             "type": "models",
             "downloadable": True,
             "count": quantity,
@@ -64,9 +138,10 @@ class ARService:
     ) -> str:
         """
         Generates an educational description for a user-selected model.
-        `lang` is the UI language code ("ar" / "en"); the description is written in it.
+        Matches the language of `topic_name` (the given model/topic name),
+        falling back to `lang` if the topic has no clear script.
         """
-        language = PROMPT_LANGUAGES.get(lang, PROMPT_LANGUAGES["en"])
+        fallback_language = PROMPT_LANGUAGES.get(lang, PROMPT_LANGUAGES["en"])
         images = model_data.get("thumbnails", {}).get("images", [])
         thumbnail_url = (
             images[1]["url"]
@@ -92,19 +167,23 @@ class ARService:
                 pass
 
         prompt = f"""You are an AI assistant in an educational platform.
-The topic the student is learning about: "{topic_name}".
-Model Title: {title}
-Model Description: {description}
+The topic/model name the student gave: "{topic_name}".
+Sketchfab Model Title: {title}
+Sketchfab Model Description: {description}
 
 Analyze the provided image (3D model thumbnail) and write a clear, educational description.
 
 Your description should:
 1. Provide information about the topic with a few references to parts visible in the model.
 2. Highlight important details visible in the 3D model.
-3. Connect it directly to the topic "{topic_name}".
+3. Connect it directly to "{topic_name}".
 4. Use simple, student-friendly language.
 5. Be 3-7 lines long.
-6. Write the whole description in {language}, even if the topic or the model text is in another language.
+6. Write the ENTIRE description in the SAME language as the given topic/model name ("{topic_name}"), even if the Sketchfab title/description or UI language ({fallback_language}) is different. If "{topic_name}" has no letters, use {fallback_language}.
+
+Examples of matching the given name's language:
+- Given name: "القلب البشري" -> Output in Arabic: "يُظهر هذا النموذج ثلاثي الأبعاد القلب البشري بوضوح، مع إبراز الحجرات والأوعية الدموية المتصلة به..."
+- Given name: "Human Heart" -> Output in English: "This 3D model illustrates the human heart, highlighting its chambers and major vessels connected to systemic circulation..."
 
 Markdown formatting is supported.
 """
@@ -217,35 +296,69 @@ Markdown formatting is supported.
 
     @staticmethod
     def model_viewer_html(
-        hosted_model_url,
+        hosted_model_url: str,
         ar_button_label: str = "👀 View in AR",
         alt_text: str = "3D Model",
-    ):
+    ) -> str:
+        safe_src = html.escape(hosted_model_url or "", quote=True)
+        safe_alt = html.escape(alt_text or "3D Model", quote=True)
+        safe_label = html.escape(ar_button_label or "👀 View in AR", quote=False)
+        direction = ARService.detect_text_direction(ar_button_label or alt_text)
+
         return f"""
-        <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
-        <style>
-            button {{
-                padding: 10px 14px;
-                font-size: 14px;
-                background: #0a84ff;
-                color: white;
-                border: none;
-                width: 100%;
-                border-radius: 7px;
-            }}
-        </style>
+<div class="model-viewer-container" dir="{direction}">
+    <model-viewer
+        src="{safe_src}"
+        alt="{safe_alt}"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        camera-controls
+        touch-action="pan-y"
+        shadow-intensity="1">
+        <button slot="ar-button" type="button" class="ar-button">
+            {safe_label}
+        </button>
+    </model-viewer>
+</div>
 
-        <model-viewer
-            src="{hosted_model_url}"
-            ios-src="https://modelviewer.dev/shared-assets/models/Astronaut.usdz"
-            alt="{alt_text}"
-            ar
-            reveal="interaction"
-        >
-            <button slot="ar-button">{ar_button_label}</button>
-        </model-viewer>
-        """
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
 
+<style>
+    /* Keeps slotted children hidden until model-viewer is defined */
+    :not(:defined) > * {{
+        display: none;
+    }}
+
+    .model-viewer-container {{
+        position: relative;
+        width: 100%;
+        border: 2px solid #EDEADE;
+        border-radius: 12px;
+        overflow: hidden;
+    }}
+
+    .model-viewer-container model-viewer {{
+        width: 100%;
+        height: 420px;
+        display: block;
+        background-color: #eee;
+    }}
+
+    .model-viewer-container .ar-button {{
+        position: absolute;
+        bottom: 16px;
+        right: 16px;
+        padding: 10px 16px;
+        border-radius: 18px;
+        border: 1px solid #DADCE0;
+        background-color: #fff;
+        color: #111827;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }}
+</style>
+"""
 
 class ARHistory:
 
@@ -288,6 +401,10 @@ class ARHistory:
             return
         ar_ref = self.root_ref.child(f"users/{user_uid}/history/ar/{model_id}")
         ar_ref.update(updates)
+
+    def update_topic(self, user_uid: str, model_id: str, new_topic: str):
+        """Rename a saved AR model's topic."""
+        self.update_ar_experience(user_uid, model_id, {"topic": new_topic})
 
     def get_saved_ar_data(self, user_uid: str) -> list[dict]:
         ar_ref = self.root_ref.child(f"users/{user_uid}/history/ar")

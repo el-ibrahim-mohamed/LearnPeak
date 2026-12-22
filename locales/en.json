@@ -171,6 +171,8 @@
   },
   "ar": {
     "page_title": "Learn with AR - LearnPeak",
+    "sidebar_title": "AR Studio",
+    "new_model_btn": "New Model",
     "title": "🥽 Learn with AR",
     "title_help": "AR is a technology that puts interactive digital 3D models into your real world using your device's camera.",
     "topic": "Topic",
@@ -182,7 +184,7 @@
       "reset": "Reset"
     },
     "history": {
-      "title": "📂 History",
+      "title": "History",
       "created": "Created: {date}",
       "date": "{month} {day}, {year} at {time} {period}",
       "am": "AM",
@@ -213,7 +215,7 @@
       "select": "Select Model"
     },
     "view": {
-      "title": "AR Experience",
+      "title": "AR Experience: {topic}",
       "generate_description": "✨ Generate AI Description",
       "generating": "Generating AI explanation...",
       "ar_unsupported": "This device does not support AR",
