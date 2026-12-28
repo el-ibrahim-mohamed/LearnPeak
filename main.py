@@ -15,6 +15,7 @@ st.set_page_config(
     # page_title=t("app.page_title"),
     page_title="LearnPeak | AI Tools Built for Your Curriculum",
     page_icon="static/mountain_logo.png",
+    initial_sidebar_state="collapsed"
 )
 
 # Get the requested url
@@ -22,6 +23,56 @@ current_url = st.context.url
 
 # --- Constants ---
 WELCOME_COOKIE_NAME = "welcome_completed"
+LANGUAGE_COOKIE_NAME = "preferred_lang"
+DEFAULT_LANGUAGE = "ar" if "ar" in LANGUAGES else next(iter(LANGUAGES))
+
+
+def _normalize_lang(lang: str | None) -> str | None:
+    if isinstance(lang, str) and lang in LANGUAGES:
+        return lang
+    return None
+
+
+def sync_language_persistence(
+    root_ref,
+    cookies: EncryptedCookieManager,
+) -> str:
+    """Resolve language (DB if logged in, cookie if logged out, else default) and sync with session state."""
+    user = st.session_state.get("user")
+    is_logged_in = bool(user and user.get("uid"))
+
+    db_lang = None
+    if is_logged_in:
+        uid = user["uid"]
+        # Prefer cached user dict if already loaded, otherwise check RTDB
+        db_lang = _normalize_lang(user.get("language"))
+        if db_lang is None and root_ref is not None:
+            fetched = root_ref.child(f"users/{uid}/info/language").get()
+            db_lang = _normalize_lang(fetched)
+
+    cookie_lang = _normalize_lang(cookies.get(LANGUAGE_COOKIE_NAME))
+    session_lang = _normalize_lang(st.session_state.get("app_lang"))
+
+    if is_logged_in:
+        resolved_lang = db_lang or session_lang or cookie_lang or DEFAULT_LANGUAGE
+        if st.session_state.get("app_lang") != resolved_lang:
+            st.session_state["app_lang"] = resolved_lang
+        if user.get("language") != resolved_lang:
+            user["language"] = resolved_lang
+            if root_ref is not None:
+                root_ref.child(f"users/{user['uid']}/info/language").set(resolved_lang)
+        if cookie_lang != resolved_lang:
+            cookies[LANGUAGE_COOKIE_NAME] = resolved_lang
+            cookies.save()
+    else:
+        resolved_lang = cookie_lang or session_lang or DEFAULT_LANGUAGE
+        if st.session_state.get("app_lang") != resolved_lang:
+            st.session_state["app_lang"] = resolved_lang
+        if cookie_lang != resolved_lang:
+            cookies[LANGUAGE_COOKIE_NAME] = resolved_lang
+            cookies.save()
+
+    return resolved_lang
 
 
 def get_requested_page_from_url(url: str | None) -> str | None:
@@ -218,8 +269,9 @@ def load_app():
                     "uid": user_uid,
                 }
 
-    # --- Language: default Arabic, overwritten by the user's saved preference ---
+    # --- Language: DB if logged in, cookie if logged out, else default ---
     init_language(st.session_state.get("user"))
+    sync_language_persistence(root_ref, cookies)
     apply_direction()
 
     # --- Restore welcome completion state ---
@@ -411,14 +463,31 @@ def load_app():
 
     # Language Selector in Sidebar
     def on_language_change():
-        new_lang = st.session_state["app_language_input"]
-        st.session_state["app_lang"] = new_lang  # applies instantly on this rerun
+        new_lang = _normalize_lang(st.session_state.get("app_language_input"))
+        if not new_lang:
+            return
+
+        st.session_state["app_lang"] = new_lang
+        
+        if cookies is not None:
+            cookies[LANGUAGE_COOKIE_NAME] = new_lang
+            cookies.save()
+
+        user = st.session_state.get("user")
+        if user and user.get("uid"):
+            user["language"] = new_lang
+            active_root = st.session_state.get("root_ref")
+            if active_root is not None:
+                active_root.child(f"users/{user['uid']}/info/language").set(new_lang)
 
     with st.sidebar:
         language_codes = list(LANGUAGES.keys())
+        current_lang = _normalize_lang(get_lang()) or DEFAULT_LANGUAGE
+        st.session_state["app_language_input"] = current_lang
         st.segmented_control(
             t("settings.profile.language"),
             options=language_codes,
+            default=current_lang,
             format_func=lambda code: LANGUAGES[code]["name"],  # العربية / English
             key="app_language_input",
             on_change=on_language_change,

@@ -11,8 +11,8 @@ class AccountSettingsService:
     def __init__(
         self,
         db_root_ref: Reference,
-        sender_email: str,
-        sender_app_password: str,
+        sender_email: str = "",
+        sender_app_password: str = "",
     ):
         self.root_ref = db_root_ref
         self.signup_service = Signup(db_root_ref, sender_email, sender_app_password)
