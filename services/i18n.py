@@ -29,8 +29,8 @@ LANGUAGES = {
     "en": {"name": "English", "dir": "ltr"},
 }
 
-DEFAULT_LANG = "ar"  # Primary language (required by the competition)
-FALLBACK_LANG = "en"  # Used when a key is missing in the current language
+DEFAULT_LANG = "en"  # Primary language (required by the competition)
+FALLBACK_LANG = "ar"  # Used when a key is missing in the current language
 
 LANG_STATE_KEY = "app_lang"
 PSEUDO_STATE_KEY = "i18n_pseudo"  # Debug mode: wraps every translated text in ⟦ ⟧
