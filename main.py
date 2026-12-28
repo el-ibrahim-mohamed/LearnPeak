@@ -8,14 +8,21 @@ from urllib.parse import urlparse
 import uuid, re, time
 from services.account.auth import Login
 from config import PAGES_MAPPING
-from services.i18n import t, init_language, apply_direction, get_lang, LANGUAGES
+from services.i18n import (
+    t,
+    init_language,
+    apply_direction,
+    get_lang,
+    LANGUAGES,
+    DEFAULT_LANG,
+)
 
 # --- Configuration ---
 st.set_page_config(
     # page_title=t("app.page_title"),
     page_title="LearnPeak | AI Tools Built for Your Curriculum",
     page_icon="static/mountain_logo.png",
-    initial_sidebar_state="collapsed"
+    initial_sidebar_state="collapsed",
 )
 
 # Get the requested url
@@ -24,7 +31,6 @@ current_url = st.context.url
 # --- Constants ---
 WELCOME_COOKIE_NAME = "welcome_completed"
 LANGUAGE_COOKIE_NAME = "preferred_lang"
-DEFAULT_LANGUAGE = "ar" if "ar" in LANGUAGES else next(iter(LANGUAGES))
 
 
 def _normalize_lang(lang: str | None) -> str | None:
@@ -54,7 +60,7 @@ def sync_language_persistence(
     session_lang = _normalize_lang(st.session_state.get("app_lang"))
 
     if is_logged_in:
-        resolved_lang = db_lang or session_lang or cookie_lang or DEFAULT_LANGUAGE
+        resolved_lang = db_lang or session_lang or cookie_lang or DEFAULT_LANG
         if st.session_state.get("app_lang") != resolved_lang:
             st.session_state["app_lang"] = resolved_lang
         if user.get("language") != resolved_lang:
@@ -65,7 +71,7 @@ def sync_language_persistence(
             cookies[LANGUAGE_COOKIE_NAME] = resolved_lang
             cookies.save()
     else:
-        resolved_lang = cookie_lang or session_lang or DEFAULT_LANGUAGE
+        resolved_lang = cookie_lang or session_lang or DEFAULT_LANG
         if st.session_state.get("app_lang") != resolved_lang:
             st.session_state["app_lang"] = resolved_lang
         if cookie_lang != resolved_lang:
@@ -468,7 +474,7 @@ def load_app():
             return
 
         st.session_state["app_lang"] = new_lang
-        
+
         if cookies is not None:
             cookies[LANGUAGE_COOKIE_NAME] = new_lang
             cookies.save()
@@ -482,7 +488,7 @@ def load_app():
 
     with st.sidebar:
         language_codes = list(LANGUAGES.keys())
-        current_lang = _normalize_lang(get_lang()) or DEFAULT_LANGUAGE
+        current_lang = _normalize_lang(get_lang()) or DEFAULT_LANG
         st.session_state["app_language_input"] = current_lang
         st.segmented_control(
             t("settings.profile.language"),
