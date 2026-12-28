@@ -1,7 +1,7 @@
 import time
 import streamlit as st
 
-st.title("⛰️ :red[Learn]:blue[Peak]", text_alignment="center", anchor=False)
+st.title("⛰️ :color[Learn]{foreground='#ff4b4b'}:color[Peak]{foreground='#0bbbd3'}", text_alignment="center", anchor=False)
 st.text(
     "AI-powered learning system built around your curriculum, with textbook chat, quizzes, AR, and science-backed study strategies to retain knowledge."
 )

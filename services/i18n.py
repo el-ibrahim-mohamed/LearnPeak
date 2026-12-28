@@ -29,8 +29,8 @@ LANGUAGES = {
     "en": {"name": "English", "dir": "ltr"},
 }
 
-DEFAULT_LANG = "en"  # Primary language (required by the competition)
-FALLBACK_LANG = "ar"  # Used when a key is missing in the current language
+DEFAULT_LANG = "ar"  # Primary language (required by the competition)
+FALLBACK_LANG = "en"  # Used when a key is missing in the current language
 
 LANG_STATE_KEY = "app_lang"
 PSEUDO_STATE_KEY = "i18n_pseudo"  # Debug mode: wraps every translated text in ⟦ ⟧
@@ -187,23 +187,110 @@ def apply_direction() -> None:
     st.html(
         """
         <style>
-        /* Keep the outer app shell and sidebar geometry in LTR so Streamlit's
-           sidebar open/close animation and margins don't break */
-        [data-testid="stSidebar"] {
-            direction: ltr;
+        /* Prevent horizontal scrollbar while the right-docked sidebar slides out */
+        [data-testid="stAppViewContainer"] {
+            display: flex;
+            flex-direction: row-reverse;
         }
 
-        /* Apply RTL to main content and text inside the sidebar */
+        /* Keep the sidebar box in LTR so Streamlit's layout math stays steady,
+           and slide it outward to the right when collapsing */
+        [data-testid="stSidebar"] {
+            flex: 0 0 auto;
+            transition:
+                transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.2s ease;
+        }
+
+        [data-testid="stSidebar"][aria-expanded="true"] {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        [data-testid="stSidebar"][aria-expanded="false"] {
+            min-width: 0 !important;
+            width: 0 !important;
+            transform: translateX(100%);
+            opacity: 0;
+            overflow: hidden !important;
+            pointer-events: none;
+        }
+
+        /* Apply RTL to main content, dialogs, and text inside the sidebar */
         [data-testid="stMainBlockContainer"],
         [data-testid="stDialog"],
-        [data-testid="stSidebarContent"] {
+        [data-testid="stSidebarContent"],
+        [data-testid="stTopNavPopover"] {
             direction: rtl;
         }
 
-        /* Restore normal horizontal breathing room on the main container */
-        [data-testid="stMainBlockContainer"] {
-            padding-left: 2rem;
-            padding-right: 2rem;
+        /* Prevent inner sidebar content from wrapping 1 character wide during animation */
+
+
+        /* Move resize handle to the inner (left) edge of the right-docked sidebar */
+        /* Move the resize handle wrapper to the inner (left) edge of the sidebar */
+        [data-testid="stSidebar"] div:has(> [data-testid="stSidebarResizeHandle"]) {
+            left: -6px !important;
+            right: auto !important;
+        }
+
+        [data-testid="stSidebar"] [data-testid="stSidebarResizeHandle"] {
+            left: 0;
+            right: auto;
+}
+
+        /* Inside the open sidebar (docked on the right), flip collapse arrows */
+        [data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"] {
+            display: inline-block;
+            transform: scaleX(-1);
+        }
+
+        /* Top header / navigation bar: mirror native outer & inner spacing */
+        [data-testid="stTopNav"] {
+            padding-inline: 1rem;
+            padding-block: 0.2rem;
+            margin-block: -0.2rem;
+        }
+
+        [data-testid="stMainMenu"] {
+            margin-left: 1rem;
+        }
+
+        [data-testid="stHeader"] [data-testid="stToolbar"] {
+            direction: rtl;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Trim wrapper spacing around the expand button so it sits naturally next to nav */
+        button[data-testid="stExpandSidebarButton"] {
+            margin-right: 0.125rem;
+            margin-left: 0.125rem;
+        }
+
+        div:has(> button[data-testid="stExpandSidebarButton"]) {
+            margin-left: 0;
+            margin-right: 1rem;
+        }
+
+        /* Keep toolbar controls (Deploy, actions, MainMenu) LTR and pushed to the left */
+        [data-testid="stHeader"] [data-testid="stToolbar"] > div > :last-child {
+            margin-inline-start: auto;
+        }
+
+        [data-testid="stToolbarActions"],
+        [data-testid="stAppDeployButton"],
+        [data-testid="stMainMenu"],
+        [data-testid="stButtonGroup"] {
+            direction: ltr; !important
+        }
+
+        /* Reopen button (stExpandSidebarButton): on the right, pointing inward (<<) */
+        [data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"] {
+            display: inline-block;
+            transform: scaleX(-1);
         }
 
         /* Lists: follow container alignment and indent from the right */
@@ -216,12 +303,64 @@ def apply_direction() -> None:
             padding-left: 0;
             padding-right: 0.3rem;
         }
-
-        /* Code and math always stay left-to-right */
-        code, pre, .katex {
-            direction: ltr;
-            unicode-bidi: isolate;
-        }
         </style>
-        """
+
+        <script>
+        (function () {
+            const doc = window.parent.document;
+            if (doc.__learnpeakResizeFixInstalled) return;
+            doc.__learnpeakResizeFixInstalled = true;
+
+            let active = null;
+
+            doc.addEventListener("pointerdown", (e) => {
+                const handle = e.target.closest('[data-testid="stSidebarResizeHandle"]');
+                if (!handle) return;
+
+                const sidebar = doc.querySelector('[data-testid="stSidebar"]');
+                if (!sidebar) return;
+
+                const rect = sidebar.getBoundingClientRect();
+                active = {
+                    sidebar,
+                    startX: e.clientX,
+                    startWidth: rect.width,
+                    minW: 200,
+                    maxW: Math.min(600, window.parent.innerWidth * 0.6),
+                };
+
+                doc.body.style.cursor = "col-resize";
+                doc.body.style.userSelect = "none";
+                e.preventDefault();
+                e.stopPropagation();
+            }, true);
+
+            doc.addEventListener("pointermove", (e) => {
+                if (!active) return;
+
+                // Reversed delta: dragging LEFT (dx < 0) grows the right-docked sidebar
+                const dx = e.clientX - active.startX;
+                const nextWidth = Math.max(
+                    active.minW,
+                    Math.min(active.maxW, active.startWidth - dx)
+                );
+
+                active.sidebar.style.setProperty("width", `${nextWidth}px`, "important");
+                active.sidebar.style.setProperty("flex-basis", `${nextWidth}px`, "important");
+                e.preventDefault();
+            }, true);
+
+            const stopResize = () => {
+                if (!active) return;
+                active = null;
+                doc.body.style.cursor = "";
+                doc.body.style.userSelect = "";
+            };
+
+            doc.addEventListener("pointerup", stopResize, true);
+            doc.addEventListener("pointercancel", stopResize, true);
+        })();
+        </script>
+        """,
+        unsafe_allow_javascript=True,
     )

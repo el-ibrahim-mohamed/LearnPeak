@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 import uuid, re, time
 from services.account.auth import Login
 from config import PAGES_MAPPING
-from services.i18n import t, init_language, apply_direction
+from services.i18n import t, init_language, apply_direction, get_lang, LANGUAGES
 
 # --- Configuration ---
 st.set_page_config(
@@ -165,6 +165,7 @@ def load_app():
     # --- Setting up Firebase RTDB ---
     start = time.time()
     if "root_ref" not in st.session_state:
+
         @st.cache_resource(show_spinner=False)
         def get_db_root():
             service_account_key_dict = dict(st.secrets["firebase_service_account"])
@@ -375,7 +376,14 @@ def load_app():
 
     pages.update(
         {
-            t("nav.sections.features"): [chat_menu, chat, ar, quizzes, books_library, display_book],
+            t("nav.sections.features"): [
+                chat_menu,
+                chat,
+                ar,
+                quizzes,
+                books_library,
+                display_book,
+            ],
             t("nav.sections.learn"): [study_strategies],
             t("nav.sections.more"): [about, feedback, added_books],
         }
@@ -393,13 +401,30 @@ def load_app():
     # --- Sharing session states ---
     if "client" not in st.session_state:
         start = time.time()
+
         @st.cache_resource(show_spinner=False)
         def get_gemini_client():
             return genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
-        
+
         st.session_state["client"] = get_gemini_client()
         print(f"GEMINI: {time.time() - start}")
 
+    # Language Selector in Sidebar
+    def on_language_change():
+        new_lang = st.session_state["app_language_input"]
+        st.session_state["app_lang"] = new_lang  # applies instantly on this rerun
+
+    with st.sidebar:
+        language_codes = list(LANGUAGES.keys())
+        st.segmented_control(
+            t("settings.profile.language"),
+            options=language_codes,
+            format_func=lambda code: LANGUAGES[code]["name"],  # العربية / English
+            key="app_language_input",
+            on_change=on_language_change,
+            label_visibility="collapsed",
+            persist_state="session",
+        )
     return pg
 
 

@@ -429,10 +429,6 @@ def view_model():
         )
         "---"
 
-    if st.session_state.get("model_viewer_html"):
-        st.iframe(st.session_state["model_viewer_html"])
-        "---"
-
     col_ai, col_ar = st.columns(2)
 
     with col_ai:
@@ -465,14 +461,16 @@ def view_model():
                 st.rerun()
 
     with col_ar:
-        if not st.session_state.get("model_viewer_html"):
+        if st.session_state.get("model_viewer_html"):
+            st.iframe(st.session_state["model_viewer_html"], height=42)
+        else:
             ar_disabled = not st.session_state.get("device_supports_ar")
             help_text = t("ar.view.ar_unsupported") if ar_disabled else None
 
             if st.button(
                 t("ar.view.prepare_ar"),
                 use_container_width=True,
-                disabled=ar_disabled,
+                disabled=False,
                 help=help_text,
             ):
                 model_uid = st.session_state["selected_model"]["uid"]

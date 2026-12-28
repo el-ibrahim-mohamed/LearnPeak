@@ -18,7 +18,7 @@
   },
   "about": {
     "page_title": "About LearnPeak",
-    "title": "⛰️ About :red[Learn]:blue[Peak]",
+    "title": "⛰️ About :color[Learn]{foreground='#ff4b4b'}:color[Peak]{foreground='#0bbbd3'}",
     "intro": "### LearnPeak — AI Tools Built for Your Curriculum\n\n**LearnPeak** is an AI-powered educational platform designed to make studying smarter, more interactive, and more personalized.\n\nInstead of giving students generic AI tools, LearnPeak focuses on **their actual school curriculum and textbooks**.",
     "why": {
       "title": "🎯 Why LearnPeak?",
@@ -239,7 +239,7 @@
       "auth": "The 3D model service isn't set up correctly. Please try again later.",
       "search": "Couldn't search for 3D models right now. Please try again.",
       "download": "Couldn't download this 3D model. Please try another model.",
-      "hosting": "Couldn't prepare the model for AR. Please try again.",
+      "hosting": "Couldn't prepare the model for AR. Please try another model.",
       "ai": "Couldn't generate the AI description. Please try again.",
       "generic": "Something went wrong. Please try again."
     }

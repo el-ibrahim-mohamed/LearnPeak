@@ -677,6 +677,23 @@ def book_contents():
 
 
 with st.sidebar:
+    # Hide Shortcut Text in Button
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stElementContainer"]:has(.st-key-new_chat_btn_style),
+        div[data-testid="stElementContainer"]:has(style[data-lp-hide-kbd="new_chat_btn"]) {
+            display: none;
+        }
+
+        .st-key-new_chat_btn button kbd {
+            display: none;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
     with st.container(border=False, horizontal=True, wrap=False, gap="xsmall"):
         if st.button(
             t("chat.sidebar.menu_btn"),

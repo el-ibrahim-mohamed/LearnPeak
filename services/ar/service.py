@@ -253,7 +253,8 @@ Markdown formatting is supported.
         try:
             response = requests.put(url_endpoint, headers=headers, json=data)
             response.raise_for_status()
-        except requests.RequestException as e:
+        except Exception as e:
+            print(e)
             raise GitHubHostingError("Couldn't host the model on GitHub.") from e
         hosted_model_url = f"https://raw.githubusercontent.com/{self.github_username}/{self.repo}/main/{dest_path}"
         return hosted_model_url
@@ -303,61 +304,58 @@ Markdown formatting is supported.
         safe_src = html.escape(hosted_model_url or "", quote=True)
         safe_alt = html.escape(alt_text or "3D Model", quote=True)
         safe_label = html.escape(ar_button_label or "👀 View in AR", quote=False)
-        direction = ARService.detect_text_direction(ar_button_label or alt_text)
 
         return f"""
-<div class="model-viewer-container" dir="{direction}">
-    <model-viewer
-        src="{safe_src}"
-        alt="{safe_alt}"
-        ar
-        ar-modes="webxr scene-viewer quick-look"
-        camera-controls
-        touch-action="pan-y"
-        shadow-intensity="1">
-        <button slot="ar-button" type="button" class="ar-button">
-            {safe_label}
-        </button>
-    </model-viewer>
-</div>
-
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
 
 <style>
-    /* Keeps slotted children hidden until model-viewer is defined */
-    :not(:defined) > * {{
-        display: none;
-    }}
+  html, body {{
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }}
 
-    .model-viewer-container {{
-        position: relative;
-        width: 100%;
-        border: 2px solid #EDEADE;
-        border-radius: 12px;
-        overflow: hidden;
-    }}
+  model-viewer {{
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }}
 
-    .model-viewer-container model-viewer {{
-        width: 100%;
-        height: 420px;
-        display: block;
-        background-color: #eee;
-    }}
+  .ar-btn {{
+    width: 100%;
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #fff;
+    font-family: "Source Sans", sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }}
 
-    .model-viewer-container .ar-button {{
-        position: absolute;
-        bottom: 16px;
-        right: 16px;
-        padding: 10px 16px;
-        border-radius: 18px;
-        border: 1px solid #DADCE0;
-        background-color: #fff;
-        color: #111827;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-    }}
+  .ar-btn:hover {{
+    background: #1d4ed8;
+  }}
 </style>
+
+<model-viewer
+  id="mv"
+  src="{safe_src}"
+  alt="{safe_alt}"
+  ar
+  ar-modes="webxr scene-viewer quick-look">
+</model-viewer>
+
+<button
+  class="ar-btn"
+  type="button"
+  onclick="document.getElementById('mv').activateAR()">
+  {safe_label}
+</button>
 """
 
 class ARHistory:
