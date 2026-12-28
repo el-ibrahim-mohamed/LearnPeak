@@ -209,7 +209,8 @@ def apply_direction() -> None:
             opacity: 1;
         }
 
-        [data-testid="stSidebar"][aria-expanded="false"] {
+        [data-testid="stSidebar"][aria-expanded="false"],
+        [data-testid="stSidebar"][data-collapsed="true"] {
             min-width: 0 !important;
             width: 0 !important;
             transform: translateX(100%);
@@ -284,7 +285,7 @@ def apply_direction() -> None:
         [data-testid="stAppDeployButton"],
         [data-testid="stMainMenu"],
         [data-testid="stButtonGroup"] {
-            direction: ltr; !important
+            direction: ltr !important;
         }
 
         /* Reopen button (stExpandSidebarButton): on the right, pointing inward (<<) */
