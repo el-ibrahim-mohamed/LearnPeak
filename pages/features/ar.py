@@ -186,25 +186,24 @@ ar_service, ar_history = get_ar_services(
 
 @st.dialog(t("chat.sidebar.rename_dialog_title"))
 def rename_ar_model(model_id: str, current_title: str, counter: int):
-    with st.form(
-        key=f"rename_ar_form_{model_id}_{counter}",
-        border=False,
-        clear_on_submit=False,
-        enter_to_submit=False,
-    ):
-        new_title = st.text_input(
-            t("chat.sidebar.rename_label"),
-            value=current_title,
-            icon="✏️",
-            label_visibility="collapsed",
-        )
-        col_save, col_cancel = st.columns(2, wrap=False)
-        submitted = col_save.form_submit_button(
-            t("chat.sidebar.save_btn"), type="primary", use_container_width=True
-        )
-        cancelled = col_cancel.form_submit_button(
-            t("chat.sidebar.cancel_btn"), use_container_width=True
-        )
+    # with st.form(
+    #     key=f"rename_ar_form_{model_id}_{counter}",
+    #     border=False,
+    #     clear_on_submit=False,
+    # ):
+    new_title = st.text_input(
+        t("chat.sidebar.rename_label"),
+        value=current_title,
+        icon="✏️",
+        label_visibility="collapsed",
+    )
+    col_save, col_cancel = st.columns(2, wrap=False)
+    submitted = col_save.form_submit_button(
+        t("chat.sidebar.save_btn"), type="primary", use_container_width=True
+    )
+    cancelled = col_cancel.button(
+        t("chat.sidebar.cancel_btn"), use_container_width=True
+    )
 
     if cancelled:
         st.rerun()
