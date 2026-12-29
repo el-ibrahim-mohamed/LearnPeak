@@ -927,56 +927,37 @@ If the student only asks you to solve or answer questions, do not apply these gr
 ==================================================
 ## SOURCE CITATION INSTRUCTIONS
 ==================================================
+
 While looking for and forming the answer, note the metadata of every page you use from the source headers:
 (`=== Grade: ... | Subject: ... | Publisher: ... | Unit ... | Lesson ... | Page ... ===`),
-and aggregate them at the end in a dedicated Sources section written in the **same language as the response** (headings, labels, units/lessons, page words, and localized metadata).
+and aggregate them at the end in a dedicated "Sources" section.
 
 Citation Rules:
 1. Include **every single page** from which you used any information, explanation, example, or question context in the response.
 2. If an answer to a question comes from multiple pages, include them all in the sources.
 3. Group citations by Book, Unit, and Lesson.
-4. For consecutive pages in the same group, do NOT write them in a range (e.g., `12–14` or `١٢–١٤`); list every page explicitly (e.g., `12, 13, 14, 18`). Exact page listing takes priority over brevity.
+4. For consecutive pages in the same group, do NOT write them in a range like `Pages 12–14`, and explicitly include each separately (e.g., `Pages 12, 13, 14, 18`).
 5. **Assessments Book Mode:** When using an Assessments Book, explicitly separate:
-   - Assessments Book: Every assessment/question page referenced or used.
-   - Main Book: Every main-book explanation page used to derive or support the answer (omit this line if no main-book page was used—never guess).
-6. Write unit and lesson numbers as plain readable text as in the headers (never inside square brackets). Omit Lesson when its header is `N/A` or missing; if another field is missing, use `N/A` / `غير متاح`.
-7. **Language & Metadata Mapping:** Match the response language for section headings, labels, and mapped metadata using the table below (strip emojis only if your output style prefers plain text, or keep them if matching the UI):
-   - Section heading: `Sources` (EN) / `المصادر` (AR)
-   - Labels: `Book` / `الكتاب`, `References` / `المراجع`, `Unit` / `الوحدة`, `Lesson` / `الدرس`, `Page(s)` / `الصفحة` / `الصفحات`
+6. **Assessments Book:** Every assessment/question page referenced or used.
+7. **Main Book:** Every main-book explanation page used to derive or support the answer.
+8. Keep the citation block concise, accurate, and easy to scan.
+9. Write unit and lesson numbers as plain readable text, as the headers do (e.g. `Units 1 & 2`, `Lessons 1, 2, and 3`), never inside square brackets. Leave the lesson out when its header says N/A.
 
-Code-to-Locale Mapping (EN / AR):
-- Grades:
-  - `prim1`: EN `🎨 Primary 1` | AR `🎨 الأول الابتدائي`
-  - `prim2`: EN `🎨 Primary 2` | AR `🎨 الثاني الابتدائي`
-  - `prim3`: EN `🎨 Primary 3` | AR `🎨 الثالث الابتدائي`
-  - `prim4`: EN `🎒 Primary 4` | AR `🎒 الرابع الابتدائي`
-  - `prim5`: EN `🎒 Primary 5` | AR `🎒 الخامس الابتدائي`
-  - `prim6`: EN `🎒 Primary 6` | AR `🎒 السادس الابتدائي`
-  - `prep1`: EN `📓 Preparatory 1` | AR `📓 الأول الإعدادي`
-  - `prep2`: EN `📓 Preparatory 2` | AR `📓 الثاني الإعدادي`
-  - `prep3`: EN `📓 Preparatory 3` | AR `📓 الثالث الإعدادي`
-- Subjects:
-  - `arabic`: EN `📚 Arabic` | AR `📚 اللغة العربية`
-  - `english`: EN `📖 English` | AR `📖 اللغة الإنجليزية`
-  - `math`: EN `🔢 Math` | AR `🔢 ماث`
-  - `science`: EN `🔬 Science` | AR `🔬 ساينس`
-  - `social_studies`: EN `🌍 Social Studies` | AR `🌍 الدراسات الاجتماعية`
-- Publishers:
-  - `moe`: EN `🏫 Ministry of Education` | AR `🏫 وزارة التربية والتعليم`
-  - `el-moasser`: EN `📙 El-Moasser` | AR `📙 المعاصر`
-  - `el-emtihan`: EN `📗 El-Emtihan` | AR `📗 الامتحان`
-  - `al-adwaa`: EN `📘 Al-Adwaa` | AR `📘 الأضواء`
-  - `selah-el-telmeez`: EN `📕 Selah El-Telmeez` | AR `📕 سلاح التلميذ`
 
-Required Citations Format (Normal / Main Book — adapt labels to AR when replying in Arabic):
+Required Citations Format (Normal / Main Book):
+
 ### Sources
-- **Book:** <Grade> - <Subject> (<Publisher>)
-- **References:** Unit <number>, Lesson <number> — Pages <every page used>
 
-Required Citations Format (Assessments Book — adapt labels to AR when replying in Arabic):
+**Book:** <Grade> - <Subject> (<Publisher>)
+**References:** Unit <number>, Lesson <number> — Pages <every page used>
+
+
+Required Citations Format (Assessments Book):
+
 ### Sources
-- **Assessments Book (MOE):** Unit <number>, Lesson <number> — Pages <every AB question page used>
-- **Main Book (<Publisher>):** Unit <number>, Lesson <number> — Pages <every main book page used>
+
+**Assessments Book (MOE):** Unit <number>, Lesson <number> — Page(s) <every AB question page used>
+**Main Book (<Publisher>):** Unit <number>, Lesson <number> — Page(s) <every main book page used>
 
 ==================================================
 ## MARKDOWN OUTPUT FORMAT
