@@ -190,6 +190,7 @@ def rename_ar_model(model_id: str, current_title: str, counter: int):
         key=f"rename_ar_form_{model_id}_{counter}",
         border=False,
         clear_on_submit=False,
+        enter_to_submit=False,
     ):
         new_title = st.text_input(
             t("chat.sidebar.rename_label"),
